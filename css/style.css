@@ -45,7 +45,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
   display: flex; align-items: center; justify-content: space-between;
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-size: 14px; letter-spacing: .14em; text-transform: uppercase; }
-.brand svg { width: 26px; height: 26px; fill: var(--forest); }
+.brand img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 1px 1.5px rgba(28, 37, 32, .18)); }
 
 /* Buttons */
 .btn {
@@ -73,6 +73,9 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 
 /* Home */
 .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 40px 0 36px; border-bottom: 1px solid var(--line); margin-bottom: 36px; }
+.hero-main { display: flex; align-items: center; gap: 22px; }
+.hero-logo { width: 104px; height: 104px; object-fit: contain; flex: none; filter: drop-shadow(0 6px 14px rgba(28, 37, 32, .16)); }
+@media (max-width: 640px) { .hero-logo { width: 72px; height: 72px; } .hero-main { gap: 14px; } }
 .hero h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.05; font-weight: 300; }
 .hero .lead { max-width: 560px; color: var(--ink-2); margin: 14px 0 0; font-size: 16px; }
 .list-title { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 36px 0 16px; font-family: var(--font); }

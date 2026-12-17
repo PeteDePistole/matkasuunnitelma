@@ -442,10 +442,13 @@
     const past = state.trips.filter(isPast).sort((a, b) => b.start.localeCompare(a.start));
     app.innerHTML = `
       <section class="hero">
-        <div>
+        <div class="hero-main">
+          <img class="hero-logo" src="icons/logo.png" alt="">
+          <div>
           <p class="eyebrow">Omat matkat</p>
           <h1>Minne seuraavaksi?</h1>
           <p class="lead">Lennot, laivat, majoitukset, tekeminen ja muistilistat yhdessä rauhallisessa näkymässä.</p>
+          </div>
         </div>
         <button class="btn primary" data-act="new-trip">+ Uusi matka</button>
       </section>

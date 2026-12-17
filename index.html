@@ -12,13 +12,14 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>Matkasuunnitelma</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232E4637'/%3E%3Cpath d='M7 22l7-12 4 7 3-4 4 9z' fill='%23DDE3DF'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
   <header class="topbar">
     <a href="#/" class="brand">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 24l8-14 5 8 3-4 6 10z"/></svg>
+      <img src="icons/logo.png" alt="" width="34" height="34">
       <span>Matkasuunnitelma</span>
     </a>
     <button class="icon-btn settings-btn" id="settingsBtn" title="Asetukset" aria-label="Asetukset">
@@ -31,6 +32,6 @@
   <dialog id="modal"></dialog>
   <input type="file" id="importFile" accept="application/json,.json" hidden>
 
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>
