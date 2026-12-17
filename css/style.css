@@ -86,14 +86,8 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 .eyebrow { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
 
 /* Home */
-.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 40px 0 36px; border-bottom: 1px solid var(--line); margin-bottom: 36px; }
-.hero-main { display: flex; align-items: center; gap: 22px; }
-.hero { border-bottom: 0; position: relative; }
-.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 3px; background: var(--grad); opacity: .85; }
-.hero-logo { width: 104px; height: 104px; object-fit: contain; flex: none; filter: drop-shadow(0 6px 14px rgba(28, 37, 32, .16)); }
-@media (max-width: 640px) { .hero-logo { width: 72px; height: 72px; } .hero-main { gap: 14px; } }
-.hero h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.05; font-weight: 300; }
-.hero .lead { max-width: 560px; color: var(--ink-2); margin: 14px 0 0; font-size: 16px; }
+.home-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 12px 0 18px; }
+.home-bar .list-title { margin: 0; }
 .list-title { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 36px 0 16px; font-family: var(--font); }
 
 .trip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
@@ -339,7 +333,6 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
 @media (min-width: 680px) and (max-width: 1100px) and (min-height: 600px) {
   .wrap, .topbar { padding-left: max(22px, env(safe-area-inset-left)); padding-right: max(22px, env(safe-area-inset-right)); }
   .topbar { padding-bottom: 10px; }
-  .hero { padding: 18px 0 26px; margin-bottom: 20px; }
   .trip-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
   .trip-card, .new-card { min-height: 200px; }
   .trip-card .band { height: 72px; }
@@ -393,7 +386,6 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
 }
 @media (max-width: 640px) {
   .wrap, .topbar { padding-left: 16px; padding-right: 16px; }
-  .hero { flex-direction: column; align-items: flex-start; }
   .trip-head { grid-template-columns: 1fr; }
   .trip-head .actions { justify-content: flex-start; }
   .fields { grid-template-columns: 1fr; }
@@ -409,5 +401,5 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
   .trip-layout { grid-template-columns: 1fr; }
   .col-side { columns: 2; }
   .next-up { background: #eee; color: #000; }
-  .hero::after, .grip { display: none; }
+  .grip { display: none; }
 }

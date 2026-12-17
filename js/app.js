@@ -539,18 +539,10 @@
     const upcoming = state.trips.filter((t) => !isPast(t)).sort((a, b) => (a.start || '9').localeCompare(b.start || '9'));
     const past = state.trips.filter(isPast).sort((a, b) => b.start.localeCompare(a.start));
     app.innerHTML = `
-      <section class="hero">
-        <div class="hero-main">
-          <img class="hero-logo" src="icons/logo.png" alt="">
-          <div>
-          <p class="eyebrow">Omat matkat</p>
-          <h1>Minne seuraavaksi?</h1>
-          <p class="lead">Lennot, laivat, majoitukset, tekeminen ja muistilistat yhdessä rauhallisessa näkymässä.</p>
-          </div>
-        </div>
+      <div class="home-bar">
+        <h2 class="list-title">${upcoming.length ? 'Tulevat matkat' : 'Ei tulevia matkoja'}</h2>
         <button class="btn primary" data-act="new-trip">+ Uusi matka</button>
-      </section>
-      <h2 class="list-title">${upcoming.length ? 'Tulevat matkat' : 'Ei tulevia matkoja'}</h2>
+      </div>
       <div class="trip-grid">
         <button class="new-card" data-act="new-trip"><div><span class="plus">+</span>Perusta uusi matka</div></button>
         ${upcoming.map(tripCard).join('')}
@@ -558,9 +550,7 @@
       ${past.length ? `<h2 class="list-title">Menneet matkat</h2><div class="trip-grid">${past.map(tripCard).join('')}</div>` : ''}
       <footer class="home-foot">
         <button class="btn ghost small" data-act="export-all">Vie varmuuskopio</button>
-        <button class="btn ghost small" data-act="import">Tuo varmuuskopio</button>
-        <p class="muted small">Tiedot tallentuvat vain tähän selaimeen. Ota välillä varmuuskopio.</p>
-      </footer>`;
+        <button class="btn ghost small" data-act="import">Tuo varmuuskopio</button>      </footer>`;
   }
 
   function renderTrip(id) {
