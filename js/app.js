@@ -340,8 +340,8 @@
   function listCard(t, key) {
     const cfg = SECTIONS[key];
     const items = cfg.sort ? [...t[key]].sort(cfg.sort) : t[key];
-    return `<section class="card" id="sec-${key}">
-      <div class="card-head">${icon(cfg.icon)}<h2>${cfg.title}</h2><span class="count">${items.length || ''}</span></div>
+    return `<section class="card" id="sec-${key}" data-key="${key}">
+      <div class="card-head">${icon(cfg.icon)}<h2>${cfg.title}</h2><span class="count">${items.length || ''}</span>${grip(key)}</div>
       ${items.length ? `<ul class="items">${items.map((x) => `<li class="item" data-act="edit" data-sec="${key}" data-id="${x.id}">${cfg.render(x)}</li>`).join('')}</ul>` : `<p class="empty">${cfg.empty}</p>`}
       <div class="card-foot"><button class="add-link" data-act="add" data-sec="${key}">+ ${cfg.add}</button></div>
     </section>`;
@@ -367,8 +367,8 @@
       body = `<ul class="checklist">${[...items].sort((a, b) => a.done - b.done).map(li).join('')}</ul>`;
     }
     const cats = [...new Set(items.map((x) => x.category).filter(Boolean))];
-    return `<section class="card" id="sec-${key}">
-      <div class="card-head">${icon(isPack ? 'bag' : 'check')}<h2>${isPack ? 'Matkatavarat' : 'Muistilista'}</h2><span class="count">${items.length ? `${done}/${items.length}` : ''}</span></div>
+    return `<section class="card" id="sec-${key}" data-key="${key}">
+      <div class="card-head">${icon(isPack ? 'bag' : 'check')}<h2>${isPack ? 'Matkatavarat' : 'Muistilista'}</h2><span class="count">${items.length ? `${done}/${items.length}` : ''}</span>${grip(key)}</div>
       ${items.length ? `<div class="progress"><i style="width:${pct}%"></i></div>` : ''}
       ${body}
       <form class="inline-add" data-sec="${key}">
@@ -394,8 +394,8 @@
     const budget = num(t.budget.total);
     const pct = budget ? Math.min(100, Math.round((total / budget) * 100)) : 0;
     const expenses = [...t.expenses].sort(SECTIONS.expenses.sort);
-    return `<section class="card" id="sec-budget">
-      <div class="card-head">${icon('wallet')}<h2>Budjetti & kulut</h2></div>
+    return `<section class="card" id="sec-budget" data-key="budget">
+      <div class="card-head">${icon('wallet')}<h2>Budjetti & kulut</h2>${grip('budget')}</div>
       <div class="budget-top">
         <div><div class="big">${money(total, cur)}</div><div class="muted small">${budget ? `budjetista ${money(budget, cur)} · ${budget - total >= 0 ? 'jäljellä ' + money(budget - total, cur) : 'ylitys ' + money(total - budget, cur)}` : 'Kulut yhteensä'}</div></div>
       </div>
@@ -411,6 +411,35 @@
       <div class="card-foot"><button class="add-link" data-act="add" data-sec="expenses">+ Lisää kulu</button></div>
     </section>`;
   }
+
+  /* ---------- Korttien järjestys (sama kaikille matkoille, tallennetaan selaimeen) ---------- */
+  const ORDER_KEY = 'matkasuunnitelma.order';
+  const DEFAULT_ORDER = ['transports', 'hotels', 'activities', 'local', 'restaurants', 'todo', 'packing', 'budget', 'instructions', 'contacts'];
+  const CARD_LABELS = {
+    transports: 'Lennot & laivat', hotels: 'Majoitus', activities: 'Tekeminen', local: 'Liikkuminen', restaurants: 'Ravintolat',
+    todo: 'Muistilista', packing: 'Matkatavarat', budget: 'Budjetti', instructions: 'Ohjeet', contacts: 'Yhteystiedot',
+  };
+  function getOrder() {
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem(ORDER_KEY)) || []; } catch { /* oletus */ }
+    const valid = saved.filter((k) => DEFAULT_ORDER.includes(k));
+    return [...new Set([...valid, ...DEFAULT_ORDER])]; // uudet korttityypit loppuun
+  }
+  const setOrder = (order) => localStorage.setItem(ORDER_KEY, JSON.stringify(order));
+  const isCustomOrder = () => getOrder().join() !== DEFAULT_ORDER.join();
+
+  function chipCount(t, k) {
+    if (k === 'budget') return 0;
+    if (k === 'todo' || k === 'packing') return t[k].filter((x) => !x.done).length;
+    return t[k].length;
+  }
+  function cardHtml(t, k) {
+    if (k === 'budget') return budgetCard(t);
+    if (k === 'todo' || k === 'packing') return checklistCard(t, k);
+    return listCard(t, k);
+  }
+  const grip = (k) => `<button class="grip" data-grip="${k}" type="button" aria-label="Siirrä korttia ${esc(CARD_LABELS[k])} (raahaa tai nuolinäppäimet)" title="Raahaa siirtääksesi">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button>`;
 
   /* ---------- Näkymät ---------- */
   function mountain() {
@@ -565,30 +594,13 @@
       </section>
       <nav class="chips">
         ${chip('timeline', 'Päiväohjelma')}
-        ${chip('transports', 'Lennot & laivat', t.transports.length)}
-        ${chip('hotels', 'Majoitus', t.hotels.length)}
-        ${chip('activities', 'Tekeminen', t.activities.length)}
-        ${chip('local', 'Liikkuminen', t.local.length)}
-        ${chip('restaurants', 'Ravintolat', t.restaurants.length)}
-        ${chip('budget', 'Budjetti')}
-        ${chip('todo', 'Muistilista', t.todo.filter((x) => !x.done).length)}
-        ${chip('packing', 'Matkatavarat', t.packing.filter((x) => !x.done).length)}
-        ${chip('instructions', 'Ohjeet', t.instructions.length)}
-        ${chip('contacts', 'Yhteystiedot', t.contacts.length)}
+        ${getOrder().map((k) => chip(k, CARD_LABELS[k], chipCount(t, k))).join('')}
+        ${isCustomOrder() ? '<button class="chip reset" data-act="reset-order" title="Palauta korttien oletusjärjestys">↺ Oletusjärjestys</button>' : ''}
       </nav>
       <div class="trip-layout">
         <div class="col-main">${renderTimeline(t)}</div>
         <div class="col-side">
-          ${listCard(t, 'transports')}
-          ${listCard(t, 'hotels')}
-          ${listCard(t, 'activities')}
-          ${listCard(t, 'local')}
-          ${listCard(t, 'restaurants')}
-          ${checklistCard(t, 'todo')}
-          ${checklistCard(t, 'packing')}
-          ${budgetCard(t)}
-          ${listCard(t, 'instructions')}
-          ${listCard(t, 'contacts')}
+          ${getOrder().map((k) => cardHtml(t, k)).join('')}
         </div>
       </div>`;
   }
@@ -1080,6 +1092,7 @@ Rules:
       case 'export-trip': download(`${slug(t.name)}.json`, { trips: [t] }); break;
       case 'print': window.print(); break;
       case 'import-confirm': openImport(t); break;
+      case 'reset-order': localStorage.removeItem(ORDER_KEY); refresh(); toast('Oletusjärjestys palautettu'); break;
       case 'credit': e.preventDefault(); window.open(el.dataset.url, '_blank', 'noopener'); break;
       default: break;
     }
@@ -1111,6 +1124,97 @@ Rules:
     t[sec].push(item); save(); refresh();
     const again = document.querySelector(`.inline-add[data-sec="${sec}"] input[name=text]`);
     if (again) again.focus();
+  });
+
+  /* ---------- Korttien siirtäminen ---------- */
+  // Raahaus Pointer Events -rajapinnalla: toimii hiirellä, kosketuksella ja kynällä
+  // (HTML5:n natiivi drag & drop ei toimi iPhonen kosketusnäytöllä).
+  let drag = null;
+
+  app.addEventListener('pointerdown', (e) => {
+    const handle = e.target.closest('[data-grip]');
+    if (!handle || e.button > 0) return;
+    const card = handle.closest('.card');
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    const r = card.getBoundingClientRect();
+    const ghost = card.cloneNode(true);
+    ghost.removeAttribute('id');
+    ghost.classList.add('drag-ghost');
+    Object.assign(ghost.style, { width: `${r.width}px`, left: `${r.left}px`, top: `${r.top}px` });
+    document.body.appendChild(ghost);
+    card.classList.add('drag-placeholder');
+    document.body.classList.add('is-dragging');
+    drag = { card, col: card.parentElement, ghost, dx: e.clientX - r.left, dy: e.clientY - r.top,
+      x: e.clientX, y: e.clientY, last: '', start: getOrder().join(), raf: 0 };
+    drag.raf = requestAnimationFrame(autoScroll);
+  });
+
+  document.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    drag.x = e.clientX; drag.y = e.clientY;
+    drag.ghost.style.left = `${e.clientX - drag.dx}px`;
+    drag.ghost.style.top = `${e.clientY - drag.dy}px`;
+    reposition();
+  });
+
+  // Siirretään paikkamerkkiä sen kortin eteen tai taakse, jonka päällä osoitin on
+  function reposition() {
+    const el = document.elementFromPoint(drag.x, drag.y);
+    const target = el && el.closest('.col-side > .card');
+    if (!target || target === drag.card) return;
+    const r = target.getBoundingClientRect();
+    const before = drag.y < r.top + r.height / 2;
+    const sig = target.dataset.key + before;
+    if (sig === drag.last) return;
+    drag.last = sig;
+    drag.col.insertBefore(drag.card, before ? target : target.nextSibling);
+  }
+
+  // Vieritetään sivua, kun korttia raahataan näytön ylä- tai alareunaan
+  function autoScroll() {
+    if (!drag) return;
+    const edge = 80;
+    let v = 0;
+    if (drag.y < edge) v = -Math.ceil((edge - drag.y) / 4);
+    else if (drag.y > innerHeight - edge) v = Math.ceil((drag.y - (innerHeight - edge)) / 4);
+    if (v) { scrollBy(0, v); reposition(); }
+    drag.raf = requestAnimationFrame(autoScroll);
+  }
+
+  function endDrag() {
+    if (!drag) return;
+    cancelAnimationFrame(drag.raf);
+    const { card, ghost, col, start } = drag;
+    drag = null;
+    ghost.remove();
+    card.classList.remove('drag-placeholder');
+    document.body.classList.remove('is-dragging');
+    const order = [...col.querySelectorAll(':scope > .card')].map((c) => c.dataset.key);
+    if (order.join() === start) return;
+    setOrder(order);
+    refresh();
+    toast('Korttien järjestys tallennettu');
+  }
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+
+  // Näppäimistö: kahva valittuna nuolinäppäimet siirtävät korttia
+  app.addEventListener('keydown', (e) => {
+    const handle = e.target.closest('[data-grip]');
+    const dir = handle && { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    const order = getOrder();
+    const k = handle.dataset.grip;
+    const i = order.indexOf(k);
+    const j = i + dir;
+    if (j < 0 || j >= order.length) return;
+    [order[i], order[j]] = [order[j], order[i]];
+    setOrder(order);
+    refresh();
+    const g = document.querySelector(`[data-grip="${k}"]`);
+    if (g) { g.focus({ preventScroll: true }); g.closest('.card').scrollIntoView({ block: 'nearest' }); }
   });
 
   modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });

@@ -176,6 +176,26 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 .card-head .ico svg { width: 17px; height: 17px; fill: none; stroke: var(--forest); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .card-head h2 { font-size: 17px; font-weight: 500; flex: 1; letter-spacing: 0; }
 .card-head .count { color: var(--muted); font-size: 13px; }
+
+/* Korttien siirtäminen */
+.grip {
+  flex: none; width: 30px; height: 30px; margin: -4px -6px -4px 0; border: 0; border-radius: 8px; background: transparent;
+  color: var(--muted); display: grid; place-items: center; cursor: grab; opacity: .4; touch-action: none;
+  transition: opacity .15s, background .15s, color .15s;
+}
+.grip svg { width: 16px; height: 16px; fill: currentColor; }
+.card:hover .grip, .grip:focus-visible { opacity: 1; }
+.grip:hover { background: var(--mist); color: var(--forest); }
+.grip:focus-visible { outline: 2px solid var(--forest-2); outline-offset: 1px; }
+.drag-ghost {
+  position: fixed; z-index: 100; margin: 0 !important; pointer-events: none; max-height: 70vh; overflow: hidden;
+  transform: rotate(1deg) scale(1.02); opacity: .96; box-shadow: 0 26px 50px -18px rgba(47, 45, 52, .5);
+}
+.drag-placeholder { background: rgba(221, 247, 236, .6); border: 2px dashed var(--moss); box-shadow: none; }
+.drag-placeholder > * { visibility: hidden; }
+body.is-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+body.is-dragging .grip { cursor: grabbing; }
+.chip.reset { color: var(--muted); border-style: dashed; }
 .empty { color: var(--muted); font-size: 14px; padding: 6px 0 8px; margin: 0; }
 
 .items { list-style: none; margin: 0; padding: 0; }
@@ -356,6 +376,7 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
   .checklist li .icon-btn { opacity: .45; }
   .checklist label { padding: 7px 0; }
   .checklist input[type=checkbox] { width: 22px; height: 22px; }
+  .grip { opacity: .65; width: 40px; height: 40px; margin: -8px -10px -8px 0; }
   .item:hover, .timeline .ev:hover, .trip-card:hover { background: inherit; transform: none; }
   .item:active, .timeline .ev:active { background: var(--paper); }
   .trip-card:active { transform: scale(.99); }
@@ -388,5 +409,5 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
   .trip-layout { grid-template-columns: 1fr; }
   .col-side { columns: 2; }
   .next-up { background: #eee; color: #000; }
-  .hero::after { display: none; }
+  .hero::after, .grip { display: none; }
 }

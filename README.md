@@ -20,6 +20,8 @@ Esteettinen, skandinaavinen matkasuunnittelija selaimessa. Ei build-vaihetta, ei
 - **Ohjeet**
 - **Yhteystiedot & hätänumerot**
 
+Kortteja voi siirtää raahaamalla otsikon oikean reunan kahvasta (hiiri tai kosketus) tai valitsemalla kahvan ja käyttämällä nuolinäppäimiä. Järjestys tallentuu selaimeen ja koskee kaikkia matkoja; *↺ Oletusjärjestys* palauttaa alkuperäisen.
+
 Lisäksi tulostus, matkan vienti/tuonti JSON-tiedostona ja koko datan varmuuskopio.
 
 ## Varausten automaattinen täyttö
