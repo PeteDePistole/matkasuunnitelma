@@ -504,12 +504,21 @@
     });
   }
 
-  function coverHtml(t) {
-    const url = t.coverUrl || t.cover?.url;
-    if (!url) return mountain();
+  const coverSrc = (t) => t.coverUrl || t.cover?.url || '';
+
+  // Kansikuva koko kortin taustana: yläosassa terävä kuva, joka häivytetään sumennettuun
+  // ja vaalennettuun versioon tekstien alla. Jos kuva ei lataudu, kortti palaa liukuväriin.
+  function coverBg(t) {
+    const url = esc(coverSrc(t));
+    const fail = "const c=this.closest('.trip-card');c.classList.remove('has-photo');c.querySelector('.band').classList.remove('photo');this.parentNode.remove()";
+    return `<div class="photo-bg" aria-hidden="true">
+        <img class="soft" src="${url}" alt="" loading="lazy" referrerpolicy="no-referrer">
+        <img class="sharp" src="${url}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="${fail}">
+      </div>`;
+  }
+  function coverCredit(t) {
     const credit = t.coverUrl ? '' : t.cover?.credit;
-    return `<img class="cover" src="${esc(url)}" alt="${esc(coverQuery(t))}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
-      ${credit ? `<span class="credit" data-act="credit" data-url="${esc(credit)}" title="Kuvan lähde ja lisenssi">Kuva: Wikimedia Commons</span>` : ''}`;
+    return credit ? `<span class="credit" data-act="credit" data-url="${esc(credit)}" title="Kuvan lähde ja lisenssi">Kuva: Wikimedia Commons</span>` : '';
   }
 
   function tripCard(t) {
@@ -521,8 +530,10 @@
       t.hotels.length && `${t.hotels.length} majoitus${t.hotels.length > 1 ? 'ta' : ''}`,
       t.packing.length && `pakattu ${Math.round((packDone / t.packing.length) * 100)} %`,
     );
-    return `<a class="trip-card ${st.cls}" href="#/trip/${t.id}" style="--tone-a:${a};--tone-b:${b}">
-      <div class="band ${t.coverUrl || t.cover?.url ? 'photo' : ''}">${coverHtml(t)}</div>
+    const photo = !!coverSrc(t);
+    return `<a class="trip-card ${st.cls}${photo ? ' has-photo' : ''}" href="#/trip/${t.id}" style="--tone-a:${a};--tone-b:${b}">
+      ${photo ? coverBg(t) : ''}
+      <div class="band${photo ? ' photo' : ''}">${photo ? coverCredit(t) : mountain()}</div>
       <div class="body">
         <div class="dest">${esc(t.destination || '')}</div>
         <h3>${esc(t.name)}</h3>
