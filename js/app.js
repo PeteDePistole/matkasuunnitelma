@@ -426,12 +426,7 @@
     return [...new Set([...valid, ...DEFAULT_ORDER])]; // uudet korttityypit loppuun
   }
   const setOrder = (order) => localStorage.setItem(ORDER_KEY, JSON.stringify(order));
-  const isCustomOrder = () => getOrder().join() !== DEFAULT_ORDER.join();
 
-  function chipCount(t, k) {
-    if (k === 'todo' || k === 'packing') return t[k].filter((x) => !x.done).length;
-    return t[k].length;
-  }
   function cardHtml(t, k) {
     if (k === 'todo' || k === 'packing') return checklistCard(t, k);
     return listCard(t, k);
@@ -557,14 +552,14 @@
     document.title = `${t.name} · Matkasuunnitelma`;
     const st = tripStatus(t);
     const nx = st.cls !== 'past' ? nextUp(t) : null;
-    const chip = (key, label, n) => `<button class="chip" data-act="jump" data-target="sec-${key}">${label}${n ? ` <span class="n">${n}</span>` : ''}</button>`;
+    const tab = getTab();
     app.innerHTML = `
       <a class="back" href="#/">← Kaikki matkat</a>
       <section class="trip-head">
         <div>
-          <p class="eyebrow">${esc(t.destination || 'Matka')}</p>
           <h1>${esc(t.name)}</h1>
           <div class="meta">
+            ${t.destination ? `<span class="dest">${esc(t.destination)}</span>` : ''}
             <span>${esc(fmtRange(t.start, t.end))}${t.start ? ` · ${daysBetween(t.start, t.end || t.start) + 1} päivää` : ''}</span>
             ${t.travelers ? `<span>${esc(t.travelers)}</span>` : ''}
             <span class="pill ${st.cls}">${esc(st.text)}</span>
@@ -580,19 +575,36 @@
         </div>
         ${nx ? `<div class="next-up"><span class="label">Seuraavaksi</span><strong>${esc(nx.title)}</strong><span class="when">${esc(fmtDay(nx.date))}${nx.time ? ' klo ' + esc(nx.time) : ''}</span></div>` : ''}
       </section>
-      <nav class="chips">
-        ${chip('timeline', 'Päiväohjelma')}
-        ${chip('budget', 'Budjetti')}
-        ${getOrder().map((k) => chip(k, CARD_LABELS[k], chipCount(t, k))).join('')}
-        ${isCustomOrder() ? '<button class="chip reset" data-act="reset-order" title="Palauta korttien oletusjärjestys">↺ Oletusjärjestys</button>' : ''}
-      </nav>
-      <div class="trip-layout">
-        <div class="col-main">${renderTimeline(t)}${foldMQ.matches ? '' : budgetCard(t)}</div>
-        <div class="col-side">
-          ${foldMQ.matches ? budgetCard(t) : ''}
-          ${getOrder().map((k) => cardHtml(t, k)).join('')}
+      <div class="trip-nav">
+        <div class="tabs" role="tablist" aria-label="Matkan näkymät">
+          ${tabBtn('plan', 'Ohjelma & budjetti')}
+          ${tabBtn('info', 'Varaukset & listat')}
         </div>
-      </div>`;
+      </div>
+      <section class="tab-panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan"${tab === 'plan' ? '' : ' hidden'}>
+        <div class="plan-layout">${renderTimeline(t)}${budgetCard(t)}</div>
+      </section>
+      <section class="tab-panel" id="panel-info" role="tabpanel" aria-labelledby="tab-info"${tab === 'info' ? '' : ' hidden'}>
+        <div class="col-side">${getOrder().map((k) => cardHtml(t, k)).join('')}</div>
+      </section>`;
+  }
+
+  /* ---------- Välilehdet: Ohjelma & budjetti / Varaukset & listat (valinta muistetaan) ---------- */
+  const TAB_KEY = 'matkasuunnitelma.tab';
+  const getTab = () => (localStorage.getItem(TAB_KEY) === 'info' ? 'info' : 'plan');
+  function tabBtn(k, label) {
+    const on = getTab() === k;
+    return `<button class="tab" role="tab" id="tab-${k}" aria-controls="panel-${k}" aria-selected="${on}" tabindex="${on ? 0 : -1}" data-act="tab" data-tab="${k}">${label}</button>`;
+  }
+  function switchTab(k, focus) {
+    if (k === getTab()) return;
+    localStorage.setItem(TAB_KEY, k);
+    const nav = document.querySelector('.trip-nav');
+    const navTop = nav ? nav.getBoundingClientRect().top + window.scrollY : 0;
+    render();
+    // Jos oli vieritetty välilehtien ohi, palataan uuden välilehden alkuun
+    window.scrollTo(0, Math.min(window.scrollY, navTop));
+    if (focus) document.getElementById(`tab-${k}`)?.focus();
   }
 
   function currentTripId() { const m = location.hash.match(/^#\/trip\/([\w-]+)/); return m ? m[1] : null; }
@@ -604,12 +616,6 @@
   }
   // Päivitys samassa näkymässä säilyttää vierityskohdan
   function refresh() { const y = window.scrollY; render(); window.scrollTo(0, y); }
-
-  // iPhonen iso sisänäyttö (sama ehto kuin CSS:ssä): budjetti oikean palstan kärkeen
-  // päiväohjelman viereen; muuten päiväohjelman alle. Näytön käännössä piirretään uudelleen.
-  const foldMQ = matchMedia('(min-width: 680px) and (max-width: 1100px) and (min-height: 600px)');
-  foldMQ.addEventListener('change', () => { if (location.hash.startsWith('#/trip/')) refresh(); });
-
   /* ---------- Lomakkeet ---------- */
   function fieldHtml(f, v) {
     const val = v ?? '';
@@ -1068,7 +1074,6 @@ Rules:
       case 'new-trip': newTrip(); break;
       case 'export-all': download(`matkat-${todayStr()}.json`, state); break;
       case 'import': importFile.click(); break;
-      case 'jump': document.getElementById(el.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;
       case 'add': editItem(t, sec); break;
       case 'edit': editItem(t, sec, id); break;
       case 'toggle': break; // käsitellään change-tapahtumassa
@@ -1087,7 +1092,7 @@ Rules:
       case 'export-trip': download(`${slug(t.name)}.json`, { trips: [t] }); break;
       case 'print': window.print(); break;
       case 'import-confirm': openImport(t); break;
-      case 'reset-order': localStorage.removeItem(ORDER_KEY); refresh(); toast('Oletusjärjestys palautettu'); break;
+      case 'tab': switchTab(el.dataset.tab); break;
       case 'credit': e.preventDefault(); window.open(el.dataset.url, '_blank', 'noopener'); break;
       default: break;
     }
@@ -1194,6 +1199,13 @@ Rules:
   document.addEventListener('pointerup', endDrag);
   document.addEventListener('pointercancel', endDrag);
 
+  // Näppäimistö: välilehdeltä toiselle nuolinäppäimillä
+  app.addEventListener('keydown', (e) => {
+    if (!e.target.matches('[role=tab]') || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    switchTab(['ArrowLeft', 'Home'].includes(e.key) ? 'plan' : 'info', true);
+  });
+
   // Näppäimistö: kahva valittuna nuolinäppäimet siirtävät korttia
   app.addEventListener('keydown', (e) => {
     const handle = e.target.closest('[data-grip]');
@@ -1221,15 +1233,7 @@ Rules:
     document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
   document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
   window.addEventListener('storage', (e) => { if (e.key === STORE_KEY) { state = load(); refresh(); } });
-  // Kun päiväohjelma on omana vieritettävänä palstanaan (iso sisänäyttö), näytä tämä päivä heti
-  function focusToday() {
-    const col = document.querySelector('.col-main');
-    const day = col && col.querySelector('.day.today');
-    if (day && col.scrollHeight > col.clientHeight) col.scrollTop = Math.max(0, day.offsetTop - 12);
-  }
-
-  window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); focusToday(); });
+  window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 
   render();
-  focusToday();
 })();

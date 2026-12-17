@@ -139,9 +139,10 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 /* Trip header */
 .back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-size: 14px; margin: 8px 0 18px; }
 .back:hover { color: var(--forest); }
-.trip-head { display: grid; grid-template-columns: 1fr auto; gap: 20px 32px; align-items: end; padding-bottom: 26px; border-bottom: 1px solid var(--line); }
+.trip-head { display: grid; grid-template-columns: 1fr auto; gap: 20px 32px; align-items: end; padding-bottom: 13px; border-bottom: 1px solid var(--line); }
 .trip-head h1 { font-size: clamp(32px, 4.5vw, 50px); line-height: 1.05; font-weight: 300; }
 .trip-head .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; color: var(--ink-2); font-size: 14px; align-items: center; }
+.trip-head .meta .dest { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 .trip-head .notes { margin: 12px 0 0; color: var(--muted); max-width: 720px; white-space: pre-wrap; }
 .trip-head .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .next-up {
@@ -153,15 +154,19 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 .next-up strong { font-weight: 500; }
 .next-up .when { margin-left: auto; opacity: .85; font-size: 14px; }
 
-.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0 24px; position: sticky; top: 0; z-index: 5; padding: 10px 0; background: linear-gradient(var(--bg) 70%, transparent); }
-.chip { border: 1px solid var(--line); background: var(--paper); padding: 6px 13px; border-radius: 999px; font-size: 13px; cursor: pointer; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
-.chip:hover { border-color: var(--forest-2); color: var(--forest); }
-.chip .n { color: var(--muted); font-size: 12px; }
+/* Välilehdet ja pikalinkit: pysyvät näkyvissä vieritettäessä */
+.trip-nav { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; margin: 5px 0 14px; padding: 10px 0 12px; background: linear-gradient(var(--bg) 78%, transparent); }
+.tabs { align-self: flex-start; display: inline-flex; gap: 4px; padding: 4px; background: rgba(255, 255, 255, .5); border: 1px solid var(--line); border-radius: 999px; }
+.tab { border: 0; background: transparent; padding: 9px 20px; border-radius: 999px; font: inherit; font-size: 14px; color: var(--ink-2); cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+.tab:hover { color: var(--forest); }
+.tab[aria-selected="true"] { background: var(--card); color: var(--forest); font-weight: 600; box-shadow: 0 1px 2px rgba(47, 45, 52, .08), 0 4px 12px -6px rgba(47, 45, 52, .25); }
+.tab:focus-visible { outline: 2px solid var(--forest-2); outline-offset: 2px; }
+.tab-panel[hidden] { display: none; }
 
 /* Layout */
-.trip-layout { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 2.1fr); gap: 22px; align-items: start; }
-.col-main { display: flex; flex-direction: column; gap: 22px; }
-.col-side { columns: 2 320px; column-gap: 22px; }
+/* Ohjelma & budjetti: vierekkäin; Varaukset & listat: korttipalstat koko leveydeltä */
+.plan-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.col-side { columns: 3 300px; column-gap: 22px; }
 .col-side .card { break-inside: avoid; margin-bottom: 22px; }
 
 /* Cards */
@@ -190,7 +195,6 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 .drag-placeholder > * { visibility: hidden; }
 body.is-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 body.is-dragging .grip { cursor: grabbing; }
-.chip.reset { color: var(--muted); border-style: dashed; }
 .empty { color: var(--muted); font-size: 14px; padding: 6px 0 8px; margin: 0; }
 
 .items { list-style: none; margin: 0; padding: 0; }
@@ -324,13 +328,8 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
 }
 
 /* Responsive */
-@media (max-width: 1020px) {
-  .trip-layout { grid-template-columns: 1fr; }
-}
-
 /* Taittuvan puhelimen iso sisänäyttö (~4:3, n. 680–1100 px leveä):
-   päiväohjelma omana, erikseen vieritettävänä palstana vasemmalla,
-   kortit oikealla – kuin iPadin jaettu näkymä. */
+   päiväohjelma ja budjetti vierekkäin, muut kortit kahteen palstaan. */
 @media (min-width: 680px) and (max-width: 1100px) and (min-height: 600px) {
   .wrap, .topbar { padding-left: max(22px, env(safe-area-inset-left)); padding-right: max(22px, env(safe-area-inset-right)); }
   .topbar { padding-bottom: 10px; }
@@ -339,27 +338,14 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
   .trip-card .band { height: 72px; }
 
   .back { margin: 0 0 10px; }
-  .trip-head { grid-template-columns: 1fr auto; padding-bottom: 18px; gap: 14px 20px; }
+  .trip-head { grid-template-columns: 1fr auto; padding-bottom: 9px; gap: 14px 20px; }
   .trip-head h1 { font-size: 38px; }
-  .chips { margin: 12px 0 16px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .chips::-webkit-scrollbar { display: none; }
-  .chip { flex: none; }
+  .trip-nav { margin: 1px 0 8px; }
 
-  .trip-layout { grid-template-columns: minmax(250px, 0.85fr) minmax(0, 1.15fr); gap: 16px; }
-  .col-main {
-    position: sticky; top: 64px;
-    max-height: calc(100dvh - 64px - 16px - env(safe-area-inset-bottom));
-    overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius);
-    scrollbar-width: thin;
-  }
-  .col-side { columns: 1; }
+  .plan-layout { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
+  .col-side { columns: 2 260px; column-gap: 16px; }
   .col-side .card { margin-bottom: 16px; }
   .card { padding: 16px 16px 12px; }
-}
-/* Sisänäyttö vaakatasossa: kortit kahteen palstaan, jos tilaa riittää */
-@media (min-width: 960px) and (max-width: 1100px) and (orientation: landscape) {
-  .trip-layout { grid-template-columns: minmax(270px, 0.75fr) minmax(0, 1.6fr); }
-  .col-side { columns: 2 300px; column-gap: 16px; }
 }
 
 /* Kosketusnäytöt: isommat kosketusalueet, ei hover-riippuvuutta */
@@ -379,9 +365,6 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
   /* iOS zoomaa alle 16 px kenttiin – estetään */
   input, select, textarea, .field input, .field select, .field textarea, .inline-add input, .budget-set input { font-size: 16px; }
   /* Pikalinkit vaakasuuntaan pyyhkäistäviksi, ei vie pystytilaa */
-  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin-left: -4px; margin-right: -4px; padding-left: 4px; padding-right: 4px; }
-  .chips::-webkit-scrollbar { display: none; }
-  .chip { padding: 8px 14px; flex: none; }
   dialog#modal { max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
   .modal-actions .btn { min-height: 44px; }
 }
@@ -391,15 +374,20 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
   .trip-head .actions { justify-content: flex-start; }
   .fields { grid-template-columns: 1fr; }
   .col-side { columns: 1; }
+  .plan-layout { grid-template-columns: 1fr; gap: 16px; }
+  .tabs { align-self: stretch; }
+  .tab { flex: 1; padding: 9px 10px; }
   .home-foot p { margin-left: 0; width: 100%; }
 }
 
 /* Print */
 @media print {
   body { background: #fff; font-size: 12px; }
-  .topbar, .chips, .actions, .add-link, .inline-add, .card-foot, .back, .icon-btn, .budget-set, .home-foot { display: none !important; }
+  .topbar, .trip-nav, .actions, .add-link, .inline-add, .card-foot, .back, .icon-btn, .budget-set, .home-foot { display: none !important; }
   .card { box-shadow: none; border-color: #ccc; break-inside: avoid; }
-  .trip-layout { grid-template-columns: 1fr; }
+  /* Tulosteeseen molemmat välilehdet */
+  .tab-panel[hidden] { display: block !important; margin-top: 16px; }
+  .plan-layout { grid-template-columns: 1fr 1fr; }
   .col-side { columns: 2; }
   .next-up { background: #eee; color: #000; }
   .grip { display: none; }
