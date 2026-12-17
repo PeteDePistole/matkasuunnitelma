@@ -587,8 +587,9 @@
         ${isCustomOrder() ? '<button class="chip reset" data-act="reset-order" title="Palauta korttien oletusjärjestys">↺ Oletusjärjestys</button>' : ''}
       </nav>
       <div class="trip-layout">
-        <div class="col-main">${renderTimeline(t)}${budgetCard(t)}</div>
+        <div class="col-main">${renderTimeline(t)}${foldMQ.matches ? '' : budgetCard(t)}</div>
         <div class="col-side">
+          ${foldMQ.matches ? budgetCard(t) : ''}
           ${getOrder().map((k) => cardHtml(t, k)).join('')}
         </div>
       </div>`;
@@ -603,6 +604,11 @@
   }
   // Päivitys samassa näkymässä säilyttää vierityskohdan
   function refresh() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+
+  // iPhonen iso sisänäyttö (sama ehto kuin CSS:ssä): budjetti oikean palstan kärkeen
+  // päiväohjelman viereen; muuten päiväohjelman alle. Näytön käännössä piirretään uudelleen.
+  const foldMQ = matchMedia('(min-width: 680px) and (max-width: 1100px) and (min-height: 600px)');
+  foldMQ.addEventListener('change', () => { if (location.hash.startsWith('#/trip/')) refresh(); });
 
   /* ---------- Lomakkeet ---------- */
   function fieldHtml(f, v) {
@@ -1150,7 +1156,7 @@ Rules:
   // Siirretään paikkamerkkiä sen kortin eteen tai taakse, jonka päällä osoitin on
   function reposition() {
     const el = document.elementFromPoint(drag.x, drag.y);
-    const target = el && el.closest('.col-side > .card');
+    const target = el && el.closest('.col-side > .card[data-key]:not(#sec-budget)');
     if (!target || target === drag.card) return;
     const r = target.getBoundingClientRect();
     const before = drag.y < r.top + r.height / 2;
@@ -1179,7 +1185,7 @@ Rules:
     ghost.remove();
     card.classList.remove('drag-placeholder');
     document.body.classList.remove('is-dragging');
-    const order = [...col.querySelectorAll(':scope > .card')].map((c) => c.dataset.key);
+    const order = [...col.querySelectorAll(':scope > .card')].map((c) => c.dataset.key).filter((k) => DEFAULT_ORDER.includes(k));
     if (order.join() === start) return;
     setOrder(order);
     refresh();

@@ -20,7 +20,7 @@ Esteettinen, skandinaavinen matkasuunnittelija selaimessa. Ei build-vaihetta, ei
 - **Ohjeet**
 - **Yhteystiedot & hätänumerot**
 
-Kortteja voi siirtää raahaamalla otsikon oikean reunan kahvasta (hiiri tai kosketus) tai valitsemalla kahvan ja käyttämällä nuolinäppäimiä. Järjestys tallentuu selaimeen ja koskee kaikkia matkoja; *↺ Oletusjärjestys* palauttaa alkuperäisen. Päiväohjelma ja sen alla oleva Budjetti & kulut pysyvät kiinteästi vasemmassa palstassa.
+Kortteja voi siirtää raahaamalla otsikon oikean reunan kahvasta (hiiri tai kosketus) tai valitsemalla kahvan ja käyttämällä nuolinäppäimiä. Järjestys tallentuu selaimeen ja koskee kaikkia matkoja; *↺ Oletusjärjestys* palauttaa alkuperäisen. Päiväohjelma ja Budjetti & kulut ovat kiinteillä paikoilla: isolla näytöllä budjetti on päiväohjelman alla, iPhonen sisänäytöllä sen vieressä oikean palstan ylimpänä.
 
 Lisäksi tulostus, matkan vienti/tuonti JSON-tiedostona ja koko datan varmuuskopio.
 
