@@ -13,14 +13,14 @@
   --grad: linear-gradient(120deg, var(--lime) 0%, var(--green) 22%, var(--emerald) 42%, var(--jade) 58%, var(--teal) 82%, var(--cyan) 100%);
   --grad-soft: linear-gradient(120deg, #E9FBC0 0%, #C9F3D3 45%, #C4F6F4 100%);
 
-  --bg: #EFF5F3;
-  --paper: #F6FAF9;
+  --bg: #D2DFDA;          /* tummempi minttuharmaa tausta, jotta valkoiset kortit erottuvat */
+  --paper: #F3F8F6;
   --card: #FFFFFF;
   --ink: #2F2D34;
-  --ink-2: #4A4652;
-  --muted: #7A7582;
-  --line: #D8E3E0;
-  --line-2: #E7EFEC;
+  --ink-2: #47434F;
+  --muted: #67626F;
+  --line: #C9D7D2;
+  --line-2: #E4ECE9;
   --forest: #00804F;      /* pääkorostus: tummennettu vihreä, riittävä kontrasti valkoiselle */
   --forest-2: #00A35E;
   --moss: #7FD6B0;
@@ -28,7 +28,7 @@
   --sand: #FFF6D6;
   --danger: #B5452F;
   --radius: 14px;
-  --shadow: 0 1px 2px rgba(47, 45, 52, .04), 0 8px 24px -12px rgba(47, 45, 52, .14);
+  --shadow: 0 1px 2px rgba(47, 45, 52, .06), 0 10px 26px -14px rgba(47, 45, 52, .22);
   --font: "Segoe UI Variable Text", "Segoe UI", "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
 }
@@ -39,8 +39,8 @@ html, body { -webkit-text-size-adjust: 100%; touch-action: pan-x pan-y; }
 body {
   margin: 0;
   background: var(--bg);
-  background-image: radial-gradient(1100px 480px at 90% -12%, rgba(3, 229, 251, .16) 0%, transparent 60%),
-                    radial-gradient(900px 420px at -8% -4%, rgba(186, 250, 9, .16) 0%, transparent 55%);
+  background-image: radial-gradient(1100px 480px at 90% -12%, rgba(3, 229, 251, .18) 0%, transparent 60%),
+                    radial-gradient(900px 420px at -8% -4%, rgba(186, 250, 9, .14) 0%, transparent 55%);
   background-attachment: fixed;
   color: var(--ink);
   font: 15px/1.55 var(--font);
@@ -71,7 +71,8 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 .btn:hover { border-color: var(--moss); background: #fff; }
 .btn.primary { background: var(--forest); color: #fff; border-color: var(--forest); box-shadow: 0 4px 14px -6px rgba(0, 128, 79, .55); }
 .btn.primary:hover { background: #006B42; border-color: #006B42; }
-.btn.ghost { background: transparent; }
+.btn.ghost { background: transparent; border-color: rgba(47, 45, 52, .2); }
+.new-card { background: rgba(255, 255, 255, .35); }
 .btn.danger { color: var(--danger); }
 .btn.small { padding: 5px 12px; font-size: 13px; }
 .icon-btn {
