@@ -395,7 +395,7 @@
     const pct = budget ? Math.min(100, Math.round((total / budget) * 100)) : 0;
     const expenses = [...t.expenses].sort(SECTIONS.expenses.sort);
     return `<section class="card" id="sec-budget" data-key="budget">
-      <div class="card-head">${icon('wallet')}<h2>Budjetti & kulut</h2>${grip('budget')}</div>
+      <div class="card-head">${icon('wallet')}<h2>Budjetti & kulut</h2></div>
       <div class="budget-top">
         <div><div class="big">${money(total, cur)}</div><div class="muted small">${budget ? `budjetista ${money(budget, cur)} · ${budget - total >= 0 ? 'jäljellä ' + money(budget - total, cur) : 'ylitys ' + money(total - budget, cur)}` : 'Kulut yhteensä'}</div></div>
       </div>
@@ -414,10 +414,10 @@
 
   /* ---------- Korttien järjestys (sama kaikille matkoille, tallennetaan selaimeen) ---------- */
   const ORDER_KEY = 'matkasuunnitelma.order';
-  const DEFAULT_ORDER = ['transports', 'hotels', 'activities', 'local', 'restaurants', 'todo', 'packing', 'budget', 'instructions', 'contacts'];
+  const DEFAULT_ORDER = ['transports', 'hotels', 'activities', 'local', 'restaurants', 'todo', 'packing', 'instructions', 'contacts'];
   const CARD_LABELS = {
     transports: 'Lennot & laivat', hotels: 'Majoitus', activities: 'Tekeminen', local: 'Liikkuminen', restaurants: 'Ravintolat',
-    todo: 'Muistilista', packing: 'Matkatavarat', budget: 'Budjetti', instructions: 'Ohjeet', contacts: 'Yhteystiedot',
+    todo: 'Muistilista', packing: 'Matkatavarat', instructions: 'Ohjeet', contacts: 'Yhteystiedot',
   };
   function getOrder() {
     let saved = [];
@@ -429,12 +429,10 @@
   const isCustomOrder = () => getOrder().join() !== DEFAULT_ORDER.join();
 
   function chipCount(t, k) {
-    if (k === 'budget') return 0;
     if (k === 'todo' || k === 'packing') return t[k].filter((x) => !x.done).length;
     return t[k].length;
   }
   function cardHtml(t, k) {
-    if (k === 'budget') return budgetCard(t);
     if (k === 'todo' || k === 'packing') return checklistCard(t, k);
     return listCard(t, k);
   }
@@ -584,11 +582,12 @@
       </section>
       <nav class="chips">
         ${chip('timeline', 'Päiväohjelma')}
+        ${chip('budget', 'Budjetti')}
         ${getOrder().map((k) => chip(k, CARD_LABELS[k], chipCount(t, k))).join('')}
         ${isCustomOrder() ? '<button class="chip reset" data-act="reset-order" title="Palauta korttien oletusjärjestys">↺ Oletusjärjestys</button>' : ''}
       </nav>
       <div class="trip-layout">
-        <div class="col-main">${renderTimeline(t)}</div>
+        <div class="col-main">${renderTimeline(t)}${budgetCard(t)}</div>
         <div class="col-side">
           ${getOrder().map((k) => cardHtml(t, k)).join('')}
         </div>

@@ -160,6 +160,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 
 /* Layout */
 .trip-layout { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 2.1fr); gap: 22px; align-items: start; }
+.col-main { display: flex; flex-direction: column; gap: 22px; }
 .col-side { columns: 2 320px; column-gap: 22px; }
 .col-side .card { break-inside: avoid; margin-bottom: 22px; }
 
