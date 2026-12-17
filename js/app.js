@@ -1323,5 +1323,36 @@ Rules:
   window.addEventListener('storage', (e) => { if (e.key === STORE_KEY) { state = load(); refresh(); } });
   window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 
+  /* ---------- Päivitystarkistus ----------
+     GitHub Pages antaa selaimen pitää sivua välimuistissa 10 min ja iPhonen kotivalikkosovellus
+     vielä pidempään. Avattaessa ja näkyviin palattaessa haetaan index.html ohi välimuistin ja
+     verrataan sen app.js?v=N -versiota tähän ajossa olevaan; uudempi ladataan heti. */
+  const versionOf = (s) => Number((String(s).match(/app\.js\?v=(\d+)/) || [])[1] || 0);
+  const RUNNING_V = versionOf(document.querySelector('script[src*="app.js"]')?.getAttribute('src'));
+  let lastCheck = 0;
+  async function checkForUpdate() {
+    if (!RUNNING_V || !navigator.onLine || Date.now() - lastCheck < 60000) return;
+    lastCheck = Date.now();
+    try {
+      const res = await fetch(location.pathname, { cache: 'reload' }); // päivittää samalla selaimen välimuistin
+      if (!res.ok) return;
+      const latest = versionOf(await res.text());
+      if (latest <= RUNNING_V) return;
+      if (sessionStorage.getItem('matkasuunnitelma.updTried') === String(latest)) return; // ei silmukkaa, jos palvelin viivästelee
+      if (modal.open || drag) { lastCheck = 0; return; } // ei keskeytetä kesken lomakkeen tai raahauksen; yritetään myöhemmin
+      sessionStorage.setItem('matkasuunnitelma.updTried', String(latest));
+      location.replace(`${location.pathname}?v=${latest}${location.hash}`);
+    } catch { /* ei verkkoa tms. – yritetään seuraavalla kerralla */ }
+  }
+  // Päivityksen jälkeen: ilmoitus ja siisti osoite
+  const upd = new URLSearchParams(location.search).get('v');
+  if (upd && Number(upd) === RUNNING_V) {
+    history.replaceState(null, '', location.pathname + location.hash);
+    setTimeout(() => toast('Sovellus päivitetty uusimpaan versioon'), 300);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
+  window.addEventListener('pageshow', checkForUpdate);
+
   render();
+  checkForUpdate();
 })();

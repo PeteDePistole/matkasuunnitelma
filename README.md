@@ -48,3 +48,5 @@ Avaa http://127.0.0.1:5173/
 ## Julkaisu GitHub Pagesiin
 
 Repo → Settings → Pages → *Deploy from a branch* → `main` / root.
+
+**Päivitykset:** kun muutat CSS:ää tai JS:ää, nosta `index.html`:ssä versionumeroa (`style.css?v=N` ja `app.js?v=N`). Sovellus tarkistaa avattaessa ja näkyviin palattaessa (enintään kerran minuutissa) palvelimen `index.html`:n ohi välimuistin; jos siellä on uudempi `app.js?v=N`, uusi versio ladataan heti ja käyttäjä näkee ilmoituksen. Näin myös iPhonen kotivalikkoon lisätty sovellus päivittyy, vaikka GitHub Pages antaa selaimen pitää sivua välimuistissa 10 minuuttia. Kesken olevaa lomaketta tai raahausta ei keskeytetä.
