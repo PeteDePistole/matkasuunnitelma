@@ -1,0 +1,48 @@
+# Matkasuunnitelma
+
+Esteettinen, skandinaavinen matkasuunnittelija selaimessa. Ei build-vaihetta, ei palvelinta – pelkkä HTML, CSS ja JavaScript.
+
+## Ominaisuudet
+
+**Etusivu** – perusta uusi matka, näe tulevat ja menneet matkat (lähtölaskenta, pakkausaste).
+
+**Matkanäkymä** – kaikki yhdessä näkymässä:
+
+- **Päiväohjelma** – aikajana rakentuu automaattisesti varauksista ja tekemisestä
+- **Seuraavaksi** – nostaa esiin seuraavan tapahtuman
+- **Lennot & laivat** (myös junat ja bussit)
+- **Majoitus** – öiden määrä, check-in/-out-ajat
+- **Tekeminen**
+- **Liikkuminen** – kenttäjunat, taksit, vuokra-autot (mistä → mihin)
+- **Ravintolat** – pöytävaraukset ja vinkit (henkilömäärä, osoite)
+- **Muistilista** ja **Matkatavarat** – valmiit pohjalistat, ryhmittely, edistymispalkki
+- **Budjetti & kulut** – hinnat lasketaan varauksista automaattisesti yhteen
+- **Ohjeet**
+- **Yhteystiedot & hätänumerot**
+
+Lisäksi tulostus, matkan vienti/tuonti JSON-tiedostona ja koko datan varmuuskopio.
+
+## Varausten automaattinen täyttö
+
+- **Lennon haku numerolla** – lennon lomakkeessa *Hae lennon tiedot*: lennon numero + päivä → kentät, ajat, terminaali ja kone täyttyvät. Vaatii [AeroDataBox](https://rapidapi.com/aedbx-aedbx/api/aerodatabox)-avaimen (RapidAPI).
+- **Liitä vahvistus** – matkan otsikossa. Liitä vahvistussähköpostin teksti, tarkista löydökset ja lisää valitut.
+  - Ilman avaimia: tunnistaa lennot numerosta, päivästä, kellonajoista ja kenttäkoodeista; AeroDataBox-avaimella ajat täydennetään palvelusta.
+  - Claude API -avaimella: tunnistaa myös laivat, junat, hotellit, ravintolat, kyydit ja liput (malli `claude-opus-5-5`, rakenteinen JSON-vastaus).
+
+API-avaimet syötetään asetuksiin (rataskuvake) ja ne tallentuvat vain kyseiseen selaimeen – ei varmuuskopioihin. Koska sovelluksella ei ole palvelinta, avain on selaimen käytettävissä: käytä omaa avainta vain omalla laitteellasi. Jos sovellus jaetaan muille, avaimet kannattaa siirtää pieneen välipalvelimeen (esim. Cloudflare Worker).
+
+## Tietojen tallennus
+
+Tiedot tallentuvat selaimen `localStorage`en (avain `matkasuunnitelma.v1`). Ne eivät siirry laitteelta toiselle – käytä *Vie varmuuskopio* / *Tuo varmuuskopio* -toimintoja.
+
+## Käynnistys paikallisesti
+
+```powershell
+powershell -ExecutionPolicy Bypass -File serve.ps1
+```
+
+Avaa http://127.0.0.1:5173/
+
+## Julkaisu GitHub Pagesiin
+
+Repo → Settings → Pages → *Deploy from a branch* → `main` / root.
