@@ -285,6 +285,18 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
   border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 9px 11px; font-size: 15px; color: var(--ink); width: 100%;
 }
 .field textarea { min-height: 84px; resize: vertical; }
+
+/* Oma kansikuva */
+.cover-pick { display: grid; grid-template-columns: 168px 1fr; gap: 14px; align-items: start; }
+.cover-prev { aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--paper); border: 1px dashed var(--line); display: grid; place-items: center; }
+.cover-prev.has { border-style: solid; }
+.cover-prev img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover-prev span { font-size: 12px; color: var(--muted); }
+.cover-ctl { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cover-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.cover-ctl small { font-size: 12px; }
+.cover-field [hidden] { display: none !important; }
+@media (max-width: 480px) { .cover-pick { grid-template-columns: 1fr; } }
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--forest-2); background: #fff; box-shadow: 0 0 0 3px rgba(0, 174, 89, .16); }
 .field.check { flex-direction: row; align-items: center; gap: 10px; color: var(--ink-2); font-size: 14px; }
 .field.check input { width: auto; }

@@ -4,7 +4,7 @@ Esteettinen, skandinaavinen matkasuunnittelija selaimessa. Ei build-vaihetta, ei
 
 ## Ominaisuudet
 
-**Etusivu** – perusta uusi matka, näe tulevat ja menneet matkat (lähtölaskenta, pakkausaste). Matkakortin yläosaan haetaan automaattisesti kohdekaupungin kuva Wikimedia Commonsista (Wikivoyagen matkailubanneri → Wikidatan kohdekuva → Wikipedian artikkelikuva); oman kuvan voi antaa matkan asetuksissa.
+**Etusivu** – perusta uusi matka, näe tulevat ja menneet matkat (lähtölaskenta, pakkausaste). Matkakortin yläosaan haetaan automaattisesti kohdekaupungin kuva Wikimedia Commonsista (Wikivoyagen matkailubanneri → Wikidatan kohdekuva → Wikipedian artikkelikuva); oman kuvan voi valita laitteelta tai antaa kuvan osoitteena matkan *Muokkaa*-lomakkeessa. Laitteelta valittu kuva pienennetään selaimessa (enintään 1400 px, JPEG) ja tallennetaan matkan tietoihin, joten se kulkee mukana myös varmuuskopioissa. Selaimen tallennustila on noin 5 Mt, joten kovin monta omaa kuvaa ei mahdu.
 
 **Matkanäkymä** – kaikki yhdessä näkymässä:
 

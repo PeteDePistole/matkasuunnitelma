@@ -224,7 +224,7 @@
     { k: 'start', label: 'Lähtöpäivä', type: 'date' },
     { k: 'end', label: 'Paluupäivä', type: 'date' },
     { k: 'travelers', label: 'Matkustajat', wide: true, placeholder: 'esim. 2 aikuista ja 1 lapsi' },
-    { k: 'coverUrl', label: 'Oma kansikuva (valinnainen)', type: 'url', wide: true, placeholder: 'Kuvan osoite – tyhjänä kaupungin kuva haetaan automaattisesti' },
+    { k: 'coverUrl', label: 'Oma kansikuva (valinnainen)', type: 'cover', wide: true },
     { k: 'notes', label: 'Muistiinpanot', type: 'textarea', wide: true },
   ];
 
@@ -265,7 +265,14 @@
     return { trips: [] };
   }
   let state = load();
-  const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); return true; }
+    catch {
+      // Selaimen tallennustila (n. 5 Mt) täynnä – yleensä liian monesta omasta kansikuvasta
+      toast('Tallennustila on täynnä – muutosta ei tallennettu. Poista jokin oma kansikuva tai vanha matka.');
+      return false;
+    }
+  }
   if (state.trips.length) save(); // tallennetaan mahdolliset tietomuunnokset
   const getTrip = (id) => state.trips.find((t) => t.id === id);
 
@@ -624,6 +631,25 @@
     let ctl;
     if (f.type === 'select') ctl = `<select name="${f.k}">${f.options.map((o) => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
     else if (f.type === 'textarea') ctl = `<textarea name="${f.k}"${ph}>${esc(val)}</textarea>`;
+    else if (f.type === 'cover') {
+      // Oma kansikuva: laitteelta valittu kuva (pienennetään ja tallennetaan matkalle) tai kuvan osoite
+      const isData = val.startsWith('data:');
+      return `<div class="field wide cover-field"><span>${esc(f.label)}</span>
+        <div class="cover-pick">
+          <div class="cover-prev ${val ? 'has' : ''}">${val ? `<img src="${esc(val)}" alt="">` : '<span>Ei omaa kuvaa</span>'}</div>
+          <div class="cover-ctl">
+            <div class="cover-btns">
+              <button type="button" class="btn small" data-cover="pick">Valitse kuva laitteelta</button>
+              <button type="button" class="btn small ghost" data-cover="clear"${val ? '' : ' hidden'}>Poista</button>
+            </div>
+            <input type="url" class="cover-url" placeholder="…tai liitä kuvan osoite" value="${isData ? '' : esc(val)}">
+            <small class="muted">Ilman omaa kuvaa kohdekaupungin kuva haetaan automaattisesti.</small>
+          </div>
+        </div>
+        <input type="file" accept="image/*" class="cover-file" hidden>
+        <input type="hidden" name="${f.k}" value="${esc(val)}">
+      </div>`;
+    }
     else if (f.type === 'checkbox') return `<label class="field check wide"><input type="checkbox" name="${f.k}" ${v ? 'checked' : ''}> ${esc(f.label)}</label>`;
     else if (f.type === 'number') ctl = `<input type="number" step="any" min="0" inputmode="decimal" name="${f.k}" value="${esc(val)}"${req}${ph}>`;
     else if (f.type === 'password') ctl = `<input type="password" name="${f.k}" value="${esc(val)}" autocomplete="off" spellcheck="false"${ph}>`;
@@ -668,9 +694,60 @@
     });
     const del = modal.querySelector('[data-m=delete]');
     if (del) del.onclick = () => { if (confirm('Poistetaanko tämä?')) { onDelete(); modal.close(); } };
+    modal.querySelectorAll('.cover-field').forEach((el) => setupCoverField(el, setMsg));
     modal.showModal();
     const first = form.querySelector('input:not([type=checkbox]), select, textarea');
     if (first) first.focus();
+  }
+
+  // Oman kansikuvan valinta: kuva pienennetään selaimessa (pidempi sivu enintään 1400 px, JPEG)
+  // ja tallennetaan matkan tietoihin, jolloin se kulkee mukana myös varmuuskopioissa.
+  function setupCoverField(box, setMsg) {
+    const hidden = box.querySelector('input[type=hidden]');
+    const file = box.querySelector('.cover-file');
+    const url = box.querySelector('.cover-url');
+    const prev = box.querySelector('.cover-prev');
+    const clear = box.querySelector('[data-cover=clear]');
+    const show = (src) => {
+      hidden.value = src;
+      prev.classList.toggle('has', !!src);
+      prev.innerHTML = src ? `<img src="${esc(src)}" alt="">` : '<span>Ei omaa kuvaa</span>';
+      clear.hidden = !src;
+    };
+    box.querySelector('[data-cover=pick]').onclick = () => file.click();
+    clear.onclick = () => { url.value = ''; show(''); setMsg(''); };
+    url.oninput = () => show(url.value.trim());
+    file.onchange = async () => {
+      const f = file.files[0];
+      file.value = '';
+      if (!f) return;
+      if (!f.type.startsWith('image/')) { setMsg('Valitse kuvatiedosto.'); return; }
+      setMsg('Käsitellään kuvaa…', true);
+      try {
+        const data = await shrinkImage(f);
+        url.value = '';
+        show(data);
+        setMsg(`Kuva valittu (${Math.round((data.length * 3) / 4 / 1024)} kt). Tallenna matka, niin kuva tulee käyttöön.`, true);
+      } catch {
+        setMsg('Kuvaa ei voitu avata. Kokeile toista kuvaa (JPEG tai PNG).');
+      }
+    };
+  }
+
+  async function shrinkImage(fileObj, maxSide = 1400) {
+    const src = URL.createObjectURL(fileObj);
+    try {
+      const img = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
+      const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * scale);
+      c.height = Math.round(img.naturalHeight * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      // Laatua lasketaan, kunnes kuva on alle ~350 kt, ettei selaimen tallennustila täyty
+      let q = 0.82, out = c.toDataURL('image/jpeg', q);
+      while (out.length > 470000 && q > 0.45) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+      return out;
+    } finally { URL.revokeObjectURL(src); }
   }
 
   const validateDates = (d) => (d.start && d.end && d.end < d.start ? 'Paluupäivä ei voi olla ennen lähtöpäivää.' : '');
