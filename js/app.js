@@ -240,7 +240,8 @@
   const defaultPacking = () => Object.entries(DEFAULT_PACKING).flatMap(([category, list]) => list.map((text) => ({ id: uid(), text, category, done: false })));
   const defaultTodo = () => DEFAULT_TODO.map((text) => ({ id: uid(), text, done: false }));
 
-  const TONES = [['#CBD5CD', '#8EA393'], ['#D6D9CF', '#9AA58F'], ['#C9D2D3', '#869A9C'], ['#D8D3C9', '#A69C8A'], ['#C4CFC6', '#6F8A77'], ['#D3D7DA', '#8C979E']];
+  // Matkakorttien liukuvärit kotkakuvakkeen taustan sävyistä
+  const TONES = [['#BAFA09', '#15CF3F'], ['#15CF3F', '#03E6E2'], ['#3FCB03', '#00AE59'], ['#00AE59', '#03E5FB'], ['#7EE82A', '#03E6E2'], ['#03E6E2', '#3FCB03']];
 
   /* ---------- Tila ---------- */
   const LIST_KEYS = ['transports', 'hotels', 'activities', 'local', 'restaurants', 'todo', 'packing', 'instructions', 'contacts', 'expenses'];
