@@ -109,6 +109,15 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
     repeating-linear-gradient(135deg, rgba(255, 255, 255, .12) 0 26px, transparent 26px 52px),
     linear-gradient(135deg, var(--tone-a, var(--lime)), var(--tone-b, var(--cyan)));
 }
+.trip-card .band.photo { height: 132px; background: var(--mist); overflow: hidden; }
+.trip-card .band .cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+.trip-card:hover .band .cover { transform: scale(1.04); }
+.trip-card .band.photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(47, 45, 52, .28)); pointer-events: none; }
+.trip-card .band .credit {
+  position: absolute; right: 8px; bottom: 6px; z-index: 1; font-size: 10px; letter-spacing: .04em;
+  color: rgba(255, 255, 255, .9); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); cursor: pointer;
+}
+.trip-card .band .credit:hover { text-decoration: underline; }
 .trip-card .band svg { position: absolute; inset: auto 0 0 0; width: 100%; height: 60px; }
 .trip-card .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .trip-card h3 { font-size: 22px; line-height: 1.2; }

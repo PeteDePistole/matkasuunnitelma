@@ -224,6 +224,7 @@
     { k: 'start', label: 'Lähtöpäivä', type: 'date' },
     { k: 'end', label: 'Paluupäivä', type: 'date' },
     { k: 'travelers', label: 'Matkustajat', wide: true, placeholder: 'esim. 2 aikuista ja 1 lapsi' },
+    { k: 'coverUrl', label: 'Oma kansikuva (valinnainen)', type: 'url', wide: true, placeholder: 'Kuvan osoite – tyhjänä kaupungin kuva haetaan automaattisesti' },
     { k: 'notes', label: 'Muistiinpanot', type: 'textarea', wide: true },
   ];
 
@@ -416,6 +417,72 @@
     return `<svg viewBox="0 0 300 60" preserveAspectRatio="none"><path d="M0 60 L0 38 L40 22 L70 34 L110 10 L150 36 L190 18 L230 32 L270 14 L300 26 L300 60Z" fill="rgba(250,251,249,.35)"/><path d="M0 60 L0 48 L50 36 L90 46 L140 30 L190 46 L240 34 L300 44 L300 60Z" fill="rgba(250,251,249,.55)"/></svg>`;
   }
 
+  /* ---------- Kohdekaupungin kansikuva (Wikipedia, ei avainta) ---------- */
+  // Haetaan kohteen ensimmäisellä osalla ("Tukholma, Ruotsi" → "Tukholma") artikkelin pääkuva
+  // suomenkielisestä, sitten englanninkielisestä Wikipediasta. Tulos tallennetaan matkalle.
+  const coverQuery = (t) => (t.destination || '').split(',')[0].trim();
+  const coverPending = new Set();
+
+  // Järjestys: Wikivoyagen matkailubanneri (Wikidata P948, yksittäinen valikoitu kohdekuva),
+  // kohteen pääkuva (P18) ja viimeisenä Wikipedian artikkelikuva (usein kollaasi).
+  const COVER_V = 2;
+  const commonsFile = (f) => ({
+    url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=1200`,
+    credit: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}`,
+  });
+  const isPhoto = (f) => f && !/\.(svg|gif|tiff?)$/i.test(f);
+
+  async function wikidataImage(qid, prop) {
+    const res = await fetch(`https://www.wikidata.org/w/api.php?action=wbgetclaims&format=json&origin=*&entity=${qid}&property=${prop}`);
+    if (!res.ok) return '';
+    const claims = (await res.json()).claims?.[prop] || [];
+    const best = claims.find((c) => c.rank === 'preferred') || claims[0];
+    return best?.mainsnak?.datavalue?.value || '';
+  }
+
+  async function fetchCover(q) {
+    for (const lang of ['fi', 'en']) {
+      const api = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1`
+        + `&prop=pageimages|pageprops&ppprop=wikibase_item&piprop=thumbnail|name&pithumbsize=1200&titles=${encodeURIComponent(q)}`;
+      const res = await fetch(api);
+      if (!res.ok) throw new Error(String(res.status));
+      const page = Object.values((await res.json()).query?.pages || {})[0];
+      if (!page || 'missing' in page) continue;
+      const qid = page.pageprops?.wikibase_item;
+      if (qid) {
+        const [banner, image] = await Promise.all([wikidataImage(qid, 'P948'), wikidataImage(qid, 'P18')]);
+        if (isPhoto(banner)) return { v: COVER_V, q, ...commonsFile(banner), banner: true };
+        if (isPhoto(image)) return { v: COVER_V, q, ...commonsFile(image) };
+      }
+      if (page.thumbnail && isPhoto(page.pageimage)) {
+        return { v: COVER_V, q, url: page.thumbnail.source, credit: `https://${lang}.wikipedia.org/wiki/File:${encodeURIComponent(page.pageimage)}` };
+      }
+    }
+    return { v: COVER_V, q, url: '' }; // ei löytynyt: käytetään liukuväriä, ei haeta uudelleen
+  }
+
+  function ensureCovers() {
+    state.trips.forEach((t) => {
+      const q = coverQuery(t);
+      if (!q || t.coverUrl || (t.cover && t.cover.q === q && t.cover.v === COVER_V)) return;
+      const key = `${t.id}|${q}`;
+      if (coverPending.has(key)) return;
+      coverPending.add(key);
+      fetchCover(q)
+        .then((c) => { t.cover = c; save(); if (!currentTripId()) refresh(); })
+        .catch(() => { /* verkkovirhe: yritetään seuraavalla kerralla */ })
+        .finally(() => coverPending.delete(key));
+    });
+  }
+
+  function coverHtml(t) {
+    const url = t.coverUrl || t.cover?.url;
+    if (!url) return mountain();
+    const credit = t.coverUrl ? '' : t.cover?.credit;
+    return `<img class="cover" src="${esc(url)}" alt="${esc(coverQuery(t))}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+      ${credit ? `<span class="credit" data-act="credit" data-url="${esc(credit)}" title="Kuvan lähde ja lisenssi">Kuva: Wikimedia Commons</span>` : ''}`;
+  }
+
   function tripCard(t) {
     const st = tripStatus(t);
     const [a, b] = TONES[t.tone % TONES.length];
@@ -426,7 +493,7 @@
       t.packing.length && `pakattu ${Math.round((packDone / t.packing.length) * 100)} %`,
     );
     return `<a class="trip-card ${st.cls}" href="#/trip/${t.id}" style="--tone-a:${a};--tone-b:${b}">
-      <div class="band">${mountain()}</div>
+      <div class="band ${t.coverUrl || t.cover?.url ? 'photo' : ''}">${coverHtml(t)}</div>
       <div class="body">
         <div class="dest">${esc(t.destination || '')}</div>
         <h3>${esc(t.name)}</h3>
@@ -437,6 +504,7 @@
 
   function renderHome() {
     document.title = 'Matkasuunnitelma';
+    ensureCovers();
     const today = todayStr();
     const isPast = (t) => t.start && (t.end || t.start) < today;
     const upcoming = state.trips.filter((t) => !isPast(t)).sort((a, b) => (a.start || '9').localeCompare(b.start || '9'));
@@ -1012,6 +1080,7 @@ Rules:
       case 'export-trip': download(`${slug(t.name)}.json`, { trips: [t] }); break;
       case 'print': window.print(); break;
       case 'import-confirm': openImport(t); break;
+      case 'credit': e.preventDefault(); window.open(el.dataset.url, '_blank', 'noopener'); break;
       default: break;
     }
   });
