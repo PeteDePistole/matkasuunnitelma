@@ -161,8 +161,11 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 .next-up .when { margin-left: auto; opacity: .85; font-size: 14px; }
 
 /* Välilehdet ja pikalinkit: pysyvät näkyvissä vieritettäessä */
-.trip-nav { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; margin: 5px 0 14px; padding: 10px 0 12px; background: linear-gradient(var(--bg) 78%, transparent); }
-.tabs { align-self: flex-start; display: inline-flex; gap: 4px; padding: 4px; background: rgba(255, 255, 255, .5); border: 1px solid var(--line); border-radius: 999px; }
+/* Välilehtivalitsin kelluu näytön alareunan keskellä */
+.trip-nav { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; display: flex; }
+.tab-panel { margin-top: 20px; }
+body:has(.trip-nav) .toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
+.tabs { display: inline-flex; gap: 4px; padding: 5px; background: rgba(239, 245, 243, .78); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); border: 1px solid rgba(255, 255, 255, .7); border-radius: 999px; box-shadow: 0 2px 6px rgba(47, 45, 52, .08), 0 14px 34px -12px rgba(47, 45, 52, .35); }
 .tab { border: 0; background: transparent; padding: 9px 20px; border-radius: 999px; font: inherit; font-size: 14px; color: var(--ink-2); cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
 .tab:hover { color: var(--forest); }
 .tab[aria-selected="true"] { background: var(--card); color: var(--forest); font-weight: 600; box-shadow: 0 1px 2px rgba(47, 45, 52, .08), 0 4px 12px -6px rgba(47, 45, 52, .25); }
@@ -358,7 +361,6 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
   .back { margin: 0 0 10px; }
   .trip-head { grid-template-columns: 1fr auto; padding-bottom: 9px; gap: 14px 20px; }
   .trip-head h1 { font-size: 38px; }
-  .trip-nav { margin: 1px 0 8px; }
 
   .plan-layout { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
   .col-side { columns: 2 260px; column-gap: 16px; }
@@ -393,7 +395,8 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
   .fields { grid-template-columns: 1fr; }
   .col-side { columns: 1; }
   .plan-layout { grid-template-columns: 1fr; gap: 16px; }
-  .tabs { align-self: stretch; }
+  .trip-nav { width: calc(100% - 32px); max-width: 420px; }
+  .tabs { flex: 1; }
   .tab { flex: 1; padding: 9px 10px; }
   .home-foot p { margin-left: 0; width: 100%; }
 }

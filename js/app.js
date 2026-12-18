@@ -614,11 +614,11 @@
   function switchTab(k, focus) {
     if (k === getTab()) return;
     localStorage.setItem(TAB_KEY, k);
-    const nav = document.querySelector('.trip-nav');
-    const navTop = nav ? nav.getBoundingClientRect().top + window.scrollY : 0;
+    const panel = document.querySelector('.tab-panel:not([hidden])');
+    const panelTop = panel ? panel.getBoundingClientRect().top + window.scrollY - 16 : 0;
     render();
-    // Jos oli vieritetty välilehtien ohi, palataan uuden välilehden alkuun
-    window.scrollTo(0, Math.min(window.scrollY, navTop));
+    // Jos oli vieritetty sisältöön, palataan uuden välilehden alkuun
+    window.scrollTo(0, Math.min(window.scrollY, panelTop));
     if (focus) document.getElementById(`tab-${k}`)?.focus();
   }
 
