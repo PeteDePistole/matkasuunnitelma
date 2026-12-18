@@ -243,7 +243,7 @@
   const defaultTodo = () => DEFAULT_TODO.map((text) => ({ id: uid(), text, done: false }));
 
   // Matkakorttien liukuvärit kotkakuvakkeen taustan sävyistä
-  const TONES = [['#BAFA09', '#15CF3F'], ['#15CF3F', '#03E6E2'], ['#3FCB03', '#00AE59'], ['#00AE59', '#03E5FB'], ['#7EE82A', '#03E6E2'], ['#03E6E2', '#3FCB03']];
+  const TONES = [['#FFC4A3', '#F28DB2'], ['#F7A1B5', '#C7B8F5'], ['#FFB199', '#D9A6E8'], ['#F28DB2', '#C7B8F5'], ['#FFC4A3', '#D9A6E8'], ['#D9A6E8', '#FFB199']];
 
   /* ---------- Tila ---------- */
   const LIST_KEYS = ['transports', 'hotels', 'activities', 'local', 'restaurants', 'todo', 'packing', 'instructions', 'contacts', 'expenses'];
