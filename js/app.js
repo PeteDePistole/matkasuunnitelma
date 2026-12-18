@@ -554,10 +554,7 @@
         <h2 class="list-title">${upcoming.length ? 'Tulevat matkat' : 'Ei tulevia matkoja'}</h2>
         <button class="btn primary" data-act="new-trip">+ Uusi matka</button>
       </div>
-      <div class="trip-grid">
-        <button class="new-card" data-act="new-trip"><div><span class="plus">+</span>Perusta uusi matka</div></button>
-        ${upcoming.map(tripCard).join('')}
-      </div>
+      ${upcoming.length ? `<div class="trip-grid">${upcoming.map(tripCard).join('')}</div>` : ''}
       ${past.length ? `<h2 class="list-title">Menneet matkat</h2><div class="trip-grid">${past.map(tripCard).join('')}</div>` : ''}
       <footer class="home-foot">
         <button class="btn ghost small" data-act="export-all">Vie varmuuskopio</button>

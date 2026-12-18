@@ -72,7 +72,6 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 .btn.primary { background: var(--forest); color: #fff; border-color: var(--forest); box-shadow: 0 4px 14px -6px rgba(0, 128, 79, .55); }
 .btn.primary:hover { background: #006B42; border-color: #006B42; }
 .btn.ghost { background: transparent; border-color: rgba(47, 45, 52, .2); }
-.new-card { background: rgba(255, 255, 255, .35); }
 .btn.danger { color: var(--danger); }
 .btn.small { padding: 5px 12px; font-size: 13px; }
 .icon-btn {
@@ -135,14 +134,6 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 .trip-card .foot { margin-top: auto; padding-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); }
 .trip-card.past { opacity: .78; }
 .trip-card.past .band { filter: grayscale(.6); }
-
-.new-card {
-  display: grid; place-items: center; min-height: 220px; text-align: center; cursor: pointer;
-  border: 1.5px dashed var(--moss); border-radius: var(--radius); background: transparent; color: var(--forest);
-  transition: background .2s, border-color .2s;
-}
-.new-card:hover { background: var(--paper); border-color: var(--forest-2); }
-.new-card .plus { font-size: 34px; font-weight: 200; line-height: 1; display: block; margin-bottom: 8px; }
 
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--mist); color: var(--forest); font-size: 12px; white-space: nowrap; }
 .pill.live { background: var(--sun); color: var(--ink); font-weight: 500; }
@@ -361,7 +352,7 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
   .wrap, .topbar { padding-left: max(22px, env(safe-area-inset-left)); padding-right: max(22px, env(safe-area-inset-right)); }
   .topbar { padding-bottom: 10px; }
   .trip-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
-  .trip-card, .new-card { min-height: 200px; }
+  .trip-card { min-height: 200px; }
   .trip-card .band { height: 72px; }
 
   .back { margin: 0 0 10px; }
