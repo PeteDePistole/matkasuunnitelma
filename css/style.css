@@ -172,6 +172,52 @@ body:has(.trip-nav) .toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
 .tab:focus-visible { outline: 2px solid var(--forest-2); outline-offset: 2px; }
 .tab-panel[hidden] { display: none; }
 
+/* Matka-apuri: pyöreä painike välilehtien vieressä ja keskustelupaneeli */
+.trip-nav { align-items: center; gap: 8px; }
+.ai-btn { flex: none; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--forest); background: rgba(239, 245, 243, .78); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); border: 1px solid rgba(255, 255, 255, .7); box-shadow: 0 2px 6px rgba(47, 45, 52, .08), 0 14px 34px -12px rgba(47, 45, 52, .35); transition: background .15s, transform .15s; }
+.ai-btn:hover { background: #fff; transform: translateY(-1px); }
+.ai-btn:focus-visible { outline: 2px solid var(--forest-2); outline-offset: 2px; }
+.ai-btn svg, .ai-mark svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+body.ai-open .ai-btn { background: var(--forest); color: #fff; }
+
+.ai-panel { position: fixed; right: 18px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 30; width: 390px; height: min(640px, calc(100dvh - 120px)); display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line-2); border-radius: 20px; box-shadow: 0 4px 12px rgba(47, 45, 52, .1), 0 30px 70px -20px rgba(47, 45, 52, .45); overflow: hidden; animation: ai-in .18s ease-out; }
+.ai-panel[hidden] { display: none; }
+@keyframes ai-in { from { opacity: 0; transform: translateY(12px); } }
+.ai-head { display: flex; align-items: center; gap: 12px; padding: 14px 14px 12px 16px; border-bottom: 1px solid var(--line-2); background: linear-gradient(120deg, rgba(186, 250, 9, .16), rgba(3, 230, 226, .14)); }
+.ai-mark { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--forest-2), var(--forest)); flex: none; }
+.ai-mark svg { width: 19px; height: 19px; }
+.ai-title { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
+.ai-title small { color: var(--muted); font-size: 12px; }
+.ai-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
+.ai-note p { margin: 0 0 10px; line-height: 1.5; }
+.ai-note .progress { margin: 4px 0 8px; height: 6px; }
+.ai-models { border: 0; padding: 0; margin: 6px 0 4px; display: grid; gap: 8px; }
+.ai-models legend { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.ai-model { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.ai-model:has(input:checked) { border-color: var(--forest-2); background: rgba(0, 174, 89, .06); }
+.ai-model input { margin-top: 3px; accent-color: var(--forest); }
+.ai-model small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.ai-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 12px; }
+.ai-actions .add-link { font-size: 13px; color: var(--muted); }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ai-chip { border: 1px solid var(--line); background: var(--mist); color: var(--forest); border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 13.5px; cursor: pointer; text-align: left; }
+.ai-chip:hover { border-color: var(--forest-2); background: #fff; }
+.ai-msg { max-width: 88%; padding: 9px 13px; border-radius: 16px; line-height: 1.5; font-size: 14.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-msg.user { align-self: flex-end; background: var(--forest); color: #fff; border-bottom-right-radius: 5px; }
+.ai-msg.assistant { align-self: flex-start; background: var(--mist); color: var(--ink); border-bottom-left-radius: 5px; }
+.ai-foot { margin-top: auto; padding-top: 6px; text-align: center; }
+.ai-foot .add-link { font-size: 13px; padding: 0; }
+.ai-dots { display: inline-flex; gap: 4px; padding: 4px 0; }
+.ai-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--forest-2); animation: ai-dot 1s infinite ease-in-out; }
+.ai-dots i:nth-child(2) { animation-delay: .15s; }
+.ai-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes ai-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+.ai-input { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-2); }
+.ai-input[hidden] { display: none; }
+.ai-input textarea { flex: 1; resize: none; border: 1px solid var(--line); border-radius: 14px; padding: 9px 12px; font: inherit; font-size: 16px; line-height: 1.35; background: var(--mist); max-height: 140px; }
+.ai-input textarea:focus { outline: none; border-color: var(--forest-2); background: #fff; }
+.ai-input .btn { min-height: 40px; }
+
 /* Layout */
 /* Ohjelma & budjetti: vierekkäin; Varaukset & listat: korttipalstat koko leveydeltä */
 .plan-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 22px; align-items: start; }
@@ -396,6 +442,9 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
   .col-side { columns: 1; }
   .plan-layout { grid-template-columns: 1fr; gap: 16px; }
   .trip-nav { width: calc(100% - 32px); max-width: 420px; }
+  .ai-btn { width: 48px; height: 48px; }
+  /* Puhelimella apuri avautuu alhaalta nousevana arkkina */
+  .ai-panel { left: 0; right: 0; bottom: 0; width: auto; height: 86dvh; border-radius: 22px 22px 0 0; border-bottom: 0; }
   .tabs { flex: 1; }
   .tab { flex: 1; padding: 9px 10px; }
   .home-foot p { margin-left: 0; width: 100%; }
@@ -404,7 +453,7 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
 /* Print */
 @media print {
   body { background: #fff; font-size: 12px; }
-  .topbar, .trip-nav, .actions, .add-link, .inline-add, .card-foot, .back, .icon-btn, .budget-set, .home-foot { display: none !important; }
+  .topbar, .trip-nav, .ai-panel, .actions, .add-link, .inline-add, .card-foot, .back, .icon-btn, .budget-set, .home-foot { display: none !important; }
   .card { box-shadow: none; border-color: #ccc; break-inside: avoid; }
   /* Tulosteeseen molemmat välilehdet */
   .tab-panel[hidden] { display: block !important; margin-top: 16px; }

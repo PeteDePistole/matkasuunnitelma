@@ -33,6 +33,15 @@ Lisäksi tulostus, matkan vienti/tuonti JSON-tiedostona ja koko datan varmuuskop
 
 API-avaimet syötetään asetuksiin (rataskuvake) ja ne tallentuvat vain kyseiseen selaimeen – ei varmuuskopioihin. Koska sovelluksella ei ole palvelinta, avain on selaimen käytettävissä: käytä omaa avainta vain omalla laitteellasi. Jos sovellus jaetaan muille, avaimet kannattaa siirtää pieneen välipalvelimeen (esim. Cloudflare Worker).
 
+## Matka-apuri (kokeilu)
+
+Välilehtien vieressä oleva ✦-painike avaa apurin, joka vastaa kysymyksiin avoimesta matkasta ja antaa ehdotuksia. Se käyttää avointa kielimallia (Qwen3, Apache-2.0), jota [WebLLM](https://github.com/mlc-ai/web-llm) ajaa laitteen omalla näytönohjaimella (WebGPU) erillisessä säikeessä (`js/ai-worker.js`).
+
+- Ilmainen, ei tiliä eikä avainta – matkan tiedot eivät lähde laitteelta.
+- Malli ladataan kerran (*Kevyt* n. 1,5 Gt, *Parempi* n. 2,5 Gt) ja säilyy selaimen välimuistissa; *Poista ladatut mallit laitteelta* vapauttaa tilan.
+- Vaatii WebGPU-tuen (uusi Chrome/Edge; iPhonessa uusimmat Safari-versiot).
+- Kokeiluvaihe: integroidulla näytönohjaimella vastaukset ovat hitaita (testissä 40–80 s) ja pitkä vastaus voi kaataa näytönohjaimen, jolloin apuri pyytää lataamaan mallin uudelleen.
+
 ## Tietojen tallennus
 
 Tiedot tallentuvat selaimen `localStorage`en (avain `matkasuunnitelma.v1`). Ne eivät siirry laitteelta toiselle – käytä *Vie varmuuskopio* / *Tuo varmuuskopio* -toimintoja.

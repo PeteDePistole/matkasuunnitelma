@@ -56,6 +56,7 @@
     compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
     dining: '<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3"/><path d="M17 21V3c-2.2 1.2-3.5 3.8-3.5 7.5 0 2.4 1.2 3.5 3.5 3.5"/>',
     route: '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>',
+    spark: '<path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5-5.2-1.8 5.2-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     check: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
     bag: '<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/>',
@@ -386,8 +387,7 @@
     </section>`;
   }
 
-  function budgetCard(t) {
-    const cur = t.budget.currency || 'EUR';
+  function budgetTotals(t) {
     const sumOf = (arr, f = 'cost') => arr.reduce((s, x) => s + num(x[f]), 0);
     const rows = [
       ['Lennot & laivat', sumOf(t.transports)],
@@ -397,8 +397,11 @@
       ['Ravintolat', sumOf(t.restaurants)],
       ['Muut kulut', sumOf(t.expenses, 'amount')],
     ];
-    const total = rows.reduce((s, r) => s + r[1], 0);
-    const budget = num(t.budget.total);
+    return { cur: t.budget.currency || 'EUR', rows, total: rows.reduce((s, r) => s + r[1], 0), budget: num(t.budget.total) };
+  }
+
+  function budgetCard(t) {
+    const { cur, rows, total, budget } = budgetTotals(t);
     const pct = budget ? Math.min(100, Math.round((total / budget) * 100)) : 0;
     const expenses = [...t.expenses].sort(SECTIONS.expenses.sort);
     return `<section class="card" id="sec-budget" data-key="budget">
@@ -595,6 +598,7 @@
           ${tabBtn('plan', 'Ohjelma & budjetti')}
           ${tabBtn('info', 'Varaukset & listat')}
         </div>
+        <button class="ai-btn" data-act="assistant" aria-label="Avaa matka-apuri" title="Matka-apuri (kokeilu)"><svg viewBox="0 0 24 24">${ICONS.spark}</svg></button>
       </div>
       <section class="tab-panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan"${tab === 'plan' ? '' : ' hidden'}>
         <div class="plan-layout">${renderTimeline(t)}${budgetCard(t)}</div>
@@ -1178,6 +1182,7 @@ Rules:
       case 'print': window.print(); break;
       case 'import-confirm': openImport(t); break;
       case 'tab': switchTab(el.dataset.tab); break;
+      case 'assistant': openAssistant(); break;
       case 'credit': e.preventDefault(); window.open(el.dataset.url, '_blank', 'noopener'); break;
       default: break;
     }
@@ -1320,6 +1325,322 @@ Rules:
   window.addEventListener('storage', (e) => { if (e.key === STORE_KEY) { state = load(); refresh(); } });
   window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 
+  /* ---------- Matka-apuri (kokeilu) ----------
+     Avoin kielimalli (Qwen3, Apache-2.0, tukee suomea) ajetaan selaimessa WebLLM:llä laitteen näytönohjaimella.
+     Ei API-avainta eikä maksuja, eivätkä matkan tiedot lähde laitteelta. Malli ladataan kerran
+     ja selain säilyttää sen; keskustelut ovat vain muistissa, kunnes sivu suljetaan. */
+  const WEBLLM_URL = 'https://esm.run/@mlc-ai/web-llm@0.2.89';
+  const AI_MODEL_KEY = 'matkasuunnitelma.aiModel';
+  const AI_MODELS = [
+    { id: 'Qwen3-1.7B-q4f32_1-MLC', name: 'Kevyt', size: 'n. 1,5 Gt', note: 'Nopeampi. Toimii useimmissa uusissa laitteissa.' },
+    { id: 'Qwen3-4B-q4f16_1-MLC', name: 'Parempi', size: 'n. 2,5 Gt', note: 'Osuvammat vastaukset. Vaatii tehokkaan laitteen.' },
+  ];
+  const ai = { engine: null, model: null, loading: false, busy: false, progress: null, error: '', gpu: null, chats: {}, panel: null, pick: AI_MODELS[0].id };
+  const aiModel = (id) => AI_MODELS.find((m) => m.id === id) || AI_MODELS[0];
+
+  async function hasWebGPU() {
+    if (ai.gpu !== null) return ai.gpu;
+    try { ai.gpu = !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { ai.gpu = false; }
+    return ai.gpu;
+  }
+
+  // Viikonpäivä kokonaan, esim. "keskiviikko 10.3.2027": pieni malli yhdistää sen kysymykseen helpommin kuin "ke 10.3."
+  const longDay = (s) => parseDate(s).toLocaleDateString('fi-FI', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' });
+
+  // Matkan tiedot tiiviinä tekstinä mallin taustaksi (pienten mallien muisti on lyhyt)
+  function tripContext(t) {
+    const L = [];
+    const today = todayStr();
+    L.push(`Matka: ${t.name}`);
+    if (t.destination) L.push(`Kohde: ${t.destination}`);
+    L.push(`Päivät: ${t.start ? `${fmtRange(t.start, t.end)} (${t.start}${t.end ? ' – ' + t.end : ''})` : 'avoinna'} · ${tripStatus(t).text}`);
+    if (t.travelers) L.push(`Matkustajat: ${t.travelers}`);
+    if (t.notes) L.push(`Muistiinpanot: ${t.notes}`);
+
+    const events = timelineEvents(t);
+    const byDate = {};
+    events.forEach((e) => { (byDate[e.date] = byDate[e.date] || []).push(e); });
+    const days = [];
+    if (t.start) {
+      const len = Math.min(Math.max(daysBetween(t.start, t.end || t.start), 0), 30);
+      for (let i = 0; i <= len; i++) days.push(addDays(t.start, i));
+    }
+    Object.keys(byDate).filter((d) => d && !days.includes(d)).forEach((d) => days.push(d));
+    days.sort();
+    if (days.length || byDate['']) {
+      L.push('', 'PÄIVÄOHJELMA');
+      days.forEach((d) => {
+        const n = t.start ? daysBetween(t.start, d) + 1 : 0;
+        const label = n >= 1 && (!t.end || d <= t.end) ? `päivä ${n}` : 'matkan ulkopuolella';
+        const list = (byDate[d] || []).map((e) => `- ${e.time ? 'klo ' + e.time + ' ' : ''}${e.title}${e.sub ? ` (${e.sub})` : ''}`);
+        L.push(`${longDay(d)} (${label}${d === today ? ', TÄNÄÄN' : ''}):`, ...(list.length ? list : ['- vapaa päivä, ei ohjelmaa']));
+      });
+      if (byDate['']) L.push(`Ajankohta avoinna: ${byDate[''].map((e) => e.title + (e.sub ? ` (${e.sub})` : '')).join('; ')}`);
+    }
+    if (t.hotels.length) {
+      L.push('', 'MAJOITUS');
+      t.hotels.forEach((h) => L.push(`${h.name}: ${join(h.checkIn && 'tulo ' + h.checkIn + (h.checkInTime ? ' ' + h.checkInTime : ''), h.checkOut && 'lähtö ' + h.checkOut + (h.checkOutTime ? ' ' + h.checkOutTime : ''), h.address, h.notes)}`));
+    }
+    const tips = t.restaurants.filter((x) => !x.date);
+    if (tips.length) L.push('', `RAVINTOLAVINKIT (ei varausta): ${tips.map((x) => x.title + (x.place ? ` (${x.place})` : '')).join('; ')}`);
+    const notes = [...t.activities, ...t.local, ...t.restaurants, ...t.transports].filter((x) => x.notes).map((x) => `${x.title || x.name || `${x.from} → ${x.to}`}: ${x.notes}`);
+    if (notes.length) L.push('', 'LISÄTIEDOT', ...notes);
+
+    const { cur, rows, total, budget } = budgetTotals(t);
+    L.push('', 'BUDJETTI');
+    L.push(`Kulut yhteensä ${money(total, cur)}${budget ? `, budjetti ${money(budget, cur)}, ${budget - total >= 0 ? 'jäljellä ' + money(budget - total, cur) : 'ylitys ' + money(total - budget, cur)}` : ', budjettia ei ole asetettu'}`);
+    L.push(`Erittely: ${rows.filter((r) => r[1]).map((r) => `${r[0]} ${money(r[1], cur)}`).join(', ') || 'ei kuluja'}`);
+
+    const todo = t.todo.filter((x) => !x.done);
+    L.push('', `MUISTILISTA: ${t.todo.length - todo.length}/${t.todo.length} tehty.${todo.length ? ' Tekemättä: ' + todo.map((x) => x.text).join('; ') : ''}`);
+    const pack = t.packing.filter((x) => !x.done);
+    L.push(`MATKATAVARAT: ${t.packing.length - pack.length}/${t.packing.length} pakattu.${pack.length ? ' Pakkaamatta: ' + pack.map((x) => x.text).join('; ') : ''}${t.packing.length ? ' Listalla kaikkiaan: ' + t.packing.map((x) => x.text).join('; ') : ''}`);
+    if (t.instructions.length) L.push('', 'OHJEET', ...t.instructions.map((x) => `${x.title}${x.text ? ': ' + x.text : ''}`));
+    if (t.contacts.length) L.push('', `YHTEYSTIEDOT: ${t.contacts.map((x) => join(x.name, x.role, x.phone)).join('; ')}`);
+    const text = L.join('\n');
+    return text.length > 5000 ? text.slice(0, 5000) + '\n…' : text;
+  }
+
+  function systemPrompt(t) {
+    const today = todayStr();
+    return `Olet Matka-apuri, ystävällinen avustaja matkasuunnittelusovelluksessa. Vastaa aina suomeksi, lyhyesti ja selkeästi.
+Vastaa käyttäjän matkaa koskeviin kysymyksiin alla olevien MATKAN TIETOJEN perusteella. Kun kysytään jonkin päivän ohjelmaa, luettele sen päivän kohdat kellonaikoineen. Jos jotain ei ole tiedoissa, sano se suoraan. Älä keksi varauksia, kellonaikoja, hintoja tai osoitteita.
+Saat antaa yleisiä vinkkejä kohteesta, mutta mainitse, että ne kannattaa tarkistaa.
+Tänään on ${longDay(today)}.
+
+MATKAN TIEDOT
+${tripContext(t)}`;
+  }
+
+  // WebLLM:n englanninkieliset edistymisviestit suomeksi
+  function aiProgressText(s = '') {
+    const mb = s.match(/(\d+)\s*MB fetched/);
+    if (mb) return `${mb[1]} Mt ladattu`;
+    if (/cache/i.test(s) && /load/i.test(s)) return 'Luetaan mallia laitteen muistista…';
+    if (/shader|GPU|compil/i.test(s)) return 'Valmistellaan näytönohjainta…';
+    if (/Finish/i.test(s)) return 'Valmis';
+    return 'Valmistellaan…';
+  }
+
+  const aiFormat = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/^#{1,4}\s*(.+)$/gm, '<strong>$1</strong>');
+
+  function aiSuggestions(t) {
+    const live = tripStatus(t).cls === 'live';
+    return [
+      live ? 'Mitä tänään on ohjelmassa?' : 'Tiivistä päiväohjelma',
+      'Ehdota tekemistä vapaille päiville',
+      'Mitä pakkauslistalta vielä puuttuu?',
+      'Paljonko budjettia on jäljellä?',
+    ];
+  }
+
+  function ensurePanel() {
+    if (ai.panel) return ai.panel;
+    const p = document.createElement('aside');
+    p.className = 'ai-panel';
+    p.setAttribute('role', 'dialog');
+    p.setAttribute('aria-label', 'Matka-apuri');
+    p.hidden = true;
+    p.innerHTML = `
+      <div class="ai-head">
+        <span class="ai-mark"><svg viewBox="0 0 24 24">${ICONS.spark}</svg></span>
+        <div class="ai-title"><strong>Matka-apuri</strong><small>Kokeilu · toimii laitteellasi</small></div>
+        <button class="icon-btn" data-ai="close" aria-label="Sulje apuri" title="Sulje">×</button>
+      </div>
+      <div class="ai-body" aria-live="polite"></div>
+      <form class="ai-input" hidden>
+        <textarea rows="1" placeholder="Kysy matkasta…" aria-label="Kysymys apurille"></textarea>
+        <button class="btn primary small" type="submit">Lähetä</button>
+      </form>`;
+    document.body.appendChild(p);
+    const ta = p.querySelector('textarea');
+    ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; });
+    ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); p.querySelector('form').requestSubmit(); } });
+    p.querySelector('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (ai.busy) { ai.engine?.interruptGenerate(); return; }
+      const q = ta.value.trim();
+      if (!q) return;
+      ta.value = ''; ta.style.height = 'auto';
+      askAI(q);
+    });
+    p.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-ai]');
+      if (!el) return;
+      const act = el.dataset.ai;
+      if (act === 'close') closeAssistant();
+      else if (act === 'pick') { ai.pick = el.value; }
+      else if (act === 'load') loadModel(ai.pick);
+      else if (act === 'ask') askAI(el.dataset.q);
+      else if (act === 'clear') { delete ai.chats[currentTripId()]; renderAI(); }
+      else if (act === 'switch') { ai.model = null; ai.error = ''; renderAI(); }
+      else if (act === 'purge') purgeModels();
+    });
+    p.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAssistant(); });
+    ai.panel = p;
+    return p;
+  }
+
+  async function openAssistant() {
+    const p = ensurePanel();
+    p.hidden = false;
+    document.body.classList.add('ai-open');
+    renderAI();
+    const saved = localStorage.getItem(AI_MODEL_KEY);
+    // Kerran ladattu malli otetaan käyttöön automaattisesti selaimen välimuistista
+    if (!ai.engine && !ai.loading && saved && await hasWebGPU()) loadModel(saved);
+    else if (ai.gpu === null) { await hasWebGPU(); renderAI(); }
+  }
+
+  function closeAssistant() {
+    if (!ai.panel) return;
+    ai.panel.hidden = true;
+    document.body.classList.remove('ai-open');
+    document.querySelector('.ai-btn')?.focus();
+  }
+
+  function renderAI() {
+    const p = ai.panel;
+    if (!p || p.hidden) return;
+    const body = p.querySelector('.ai-body');
+    const form = p.querySelector('.ai-input');
+    const t = getTrip(currentTripId());
+    form.hidden = true;
+    if (!t) { body.innerHTML = '<p class="muted">Avaa jokin matka, niin apuri voi auttaa sen kanssa.</p>'; return; }
+
+    if (ai.gpu === false) {
+      body.innerHTML = `<div class="ai-note"><p><strong>Tämä selain ei tue WebGPU:ta</strong>, jota apurin kielimalli tarvitsee.</p>
+        <p class="muted">Kokeile uusinta Chromea tai Edgeä tietokoneella. iPhonessa tuki on tulossa Safarin uusimpiin versioihin.</p></div>`;
+      return;
+    }
+    if (ai.loading) {
+      const pct = Math.round((ai.progress?.progress || 0) * 100);
+      body.innerHTML = `<div class="ai-note">
+        <p><strong>Otetaan käyttöön: ${esc(aiModel(ai.pick).name)}</strong></p>
+        <div class="progress"><i style="width:${pct}%"></i></div>
+        <p class="muted small">${pct} % · ${esc(aiProgressText(ai.progress?.text))}</p>
+        <p class="muted small">Ensimmäinen lataus kestää yhteyden nopeudesta riippuen muutamasta minuutista pidempään. Seuraavalla kerralla malli tulee laitteen muistista.</p></div>`;
+      return;
+    }
+    if (!ai.engine || !ai.model) {
+      body.innerHTML = `<div class="ai-note">
+        <p>Apuri vastaa kysymyksiin tästä matkasta ja antaa ehdotuksia. Se käyttää avointa kielimallia, joka toimii kokonaan tällä laitteella: <strong>ilmainen, ei tiliä, eivätkä matkan tiedot lähde laitteelta.</strong></p>
+        <p class="muted small">Malli ladataan kerran (kannattaa käyttää wifiä), minkä jälkeen se toimii myös ilman verkkoa. Pieni malli voi erehtyä – tarkista tärkeät asiat.</p>
+        <fieldset class="ai-models"><legend>Valitse malli</legend>
+          ${AI_MODELS.map((m) => `<label class="ai-model"><input type="radio" name="aiModel" value="${m.id}" data-ai="pick" ${ai.pick === m.id ? 'checked' : ''}>
+            <span><strong>${esc(m.name)}</strong> · ${esc(m.size)}<small>${esc(m.note)}</small></span></label>`).join('')}
+        </fieldset>
+        ${ai.error ? `<p class="form-error">${esc(ai.error)}</p>` : ''}
+        <div class="ai-actions"><button class="btn primary" data-ai="load">Lataa malli</button>
+        <button class="add-link" data-ai="purge">Poista ladatut mallit laitteelta</button></div></div>`;
+      return;
+    }
+    const chat = ai.chats[t.id] || [];
+    body.innerHTML = (chat.length ? chat.map((m) => `<div class="ai-msg ${m.role}">${m.role === 'assistant' ? aiFormat(m.content) || '<span class="ai-dots"><i></i><i></i><i></i></span>' : esc(m.content)}</div>`).join('')
+      : `<p class="muted small">Kysy mitä tahansa matkasta “${esc(t.name)}”. Esimerkiksi:</p>
+         <div class="ai-chips">${aiSuggestions(t).map((q) => `<button class="ai-chip" data-ai="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`)
+      + `<div class="ai-foot muted small">${esc(aiModel(ai.model).name)} malli · <button class="add-link" data-ai="switch">Vaihda</button>${chat.length ? ' · <button class="add-link" data-ai="clear">Tyhjennä keskustelu</button>' : ''}</div>`;
+    form.hidden = false;
+    const btn = form.querySelector('button');
+    btn.textContent = ai.busy ? 'Pysäytä' : 'Lähetä';
+    btn.classList.toggle('primary', !ai.busy);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  async function loadModel(id) {
+    if (ai.loading) return;
+    ai.pick = id; ai.loading = true; ai.error = ''; ai.progress = null;
+    renderAI();
+    const onProgress = (r) => { ai.progress = r; renderAI(); };
+    // Pienet käsittelypalat: integroidut näytönohjaimet eivät ehdi nollautua (Windowsin TDR) kesken pitkän taustatekstin
+    const chatOpts = { prefill_chunk_size: 256, context_window_size: 4096 };
+    try {
+      if (ai.engine) {
+        ai.engine.setInitProgressCallback(onProgress);
+        await ai.engine.reload(id, chatOpts);
+      } else {
+        const webllm = await import(WEBLLM_URL);
+        ai.worker = new Worker('js/ai-worker.js', { type: 'module' });
+        ai.engine = await webllm.CreateWebWorkerMLCEngine(ai.worker, id, { initProgressCallback: onProgress }, chatOpts);
+      }
+      ai.model = id;
+      localStorage.setItem(AI_MODEL_KEY, id);
+    } catch (err) {
+      dropEngine();
+      const msg = String(err?.message || err);
+      ai.error = /memory|device|lost|OOM|allocate/i.test(msg)
+        ? 'Malli ei mahtunut laitteen muistiin. Kokeile kevyempää mallia tai sulje muita välilehtiä.'
+        : /fetch|network|Failed to load/i.test(msg) ? 'Mallin lataus keskeytyi. Tarkista verkkoyhteys ja yritä uudelleen.'
+        : `Mallin käyttöönotto epäonnistui: ${msg.slice(0, 160)}`;
+      localStorage.removeItem(AI_MODEL_KEY);
+    }
+    ai.loading = false;
+    renderAI();
+    if (ai.model) ai.panel?.querySelector('textarea')?.focus();
+  }
+
+  async function askAI(q) {
+    const t = getTrip(currentTripId());
+    if (!t || !ai.engine || ai.busy) return;
+    const chat = (ai.chats[t.id] = ai.chats[t.id] || []);
+    chat.push({ role: 'user', content: q });
+    const answer = { role: 'assistant', content: '' };
+    chat.push(answer);
+    ai.busy = true;
+    renderAI();
+    // Lyhyt muisti: järjestelmäkehote + 4 edellistä viestiä + uusi kysymys
+    const history = chat.slice(0, -2).slice(-4).map((m) => ({ role: m.role, content: m.content.slice(0, 900) }));
+    let last = 0;
+    try {
+      const stream = await ai.engine.chat.completions.create({
+        messages: [{ role: 'system', content: systemPrompt(t) }, ...history, { role: 'user', content: q }],
+        stream: true, temperature: 0.4, max_tokens: 700,
+        extra_body: { enable_thinking: false }, // Qwen3: suora vastaus ilman pitkää pohdintavaihetta
+      });
+      let raw = '';
+      for await (const part of stream) {
+        raw += part.choices[0]?.delta?.content || '';
+        answer.content = raw.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trimStart();
+        const now = performance.now();
+        if (now - last > 60) { last = now; renderAI(); }
+      }
+    } catch (err) {
+      const msg = String(err?.message || err);
+      if (/disposed|not loaded|device.*lost/i.test(msg)) {
+        // Näytönohjain nollautui (muisti tai teho ei riittänyt): aloitetaan puhtaalta pöydältä
+        dropEngine();
+        chat.splice(-2);
+        ai.error = 'Näytönohjain keskeytti mallin – laitteen muisti tai teho ei riittänyt. Lataa malli uudelleen tai valitse kevyempi.';
+        ai.busy = false;
+        renderAI();
+        return;
+      }
+      answer.content += (answer.content ? '\n\n' : '') + `(Vastaus keskeytyi: ${msg.slice(0, 120)})`;
+    }
+    if (!answer.content.trim()) answer.content = '(Ei vastausta.)';
+    ai.busy = false;
+    renderAI();
+  }
+
+  function dropEngine() {
+    ai.worker?.terminate();
+    ai.worker = null; ai.engine = null; ai.model = null;
+  }
+
+  async function purgeModels() {
+    if (!confirm('Poistetaanko ladatut kielimallit tältä laitteelta? Ne ladataan uudelleen, kun apuria seuraavan kerran käytetään.')) return;
+    try {
+      if (ai.engine) { try { await ai.engine.unload(); } catch { /* jo vapautettu */ } dropEngine(); }
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k.startsWith('webllm')).map((k) => caches.delete(k)));
+      localStorage.removeItem(AI_MODEL_KEY);
+      toast('Ladatut mallit poistettu laitteelta.');
+    } catch { toast('Poisto ei onnistunut.'); }
+    renderAI();
+  }
+
+  window.addEventListener('hashchange', () => { if (!currentTripId()) closeAssistant(); else renderAI(); });
+
   /* ---------- Päivitystarkistus ----------
      GitHub Pages antaa selaimen pitää sivua välimuistissa 10 min ja iPhonen kotivalikkosovellus
      vielä pidempään. Avattaessa ja näkyviin palattaessa haetaan index.html ohi välimuistin ja
@@ -1336,7 +1657,7 @@ Rules:
       const latest = versionOf(await res.text());
       if (latest <= RUNNING_V) return;
       if (sessionStorage.getItem('matkasuunnitelma.updTried') === String(latest)) return; // ei silmukkaa, jos palvelin viivästelee
-      if (modal.open || drag) { lastCheck = 0; return; } // ei keskeytetä kesken lomakkeen tai raahauksen; yritetään myöhemmin
+      if (modal.open || drag || ai.busy || ai.loading) { lastCheck = 0; return; } // ei keskeytetä kesken lomakkeen tai raahauksen; yritetään myöhemmin
       sessionStorage.setItem('matkasuunnitelma.updTried', String(latest));
       location.replace(`${location.pathname}?v=${latest}${location.hash}`);
     } catch { /* ei verkkoa tms. – yritetään seuraavalla kerralla */ }
