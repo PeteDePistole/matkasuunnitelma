@@ -35,12 +35,12 @@ API-avaimet syötetään asetuksiin (rataskuvake) ja ne tallentuvat vain kyseise
 
 ## Matka-apuri (kokeilu)
 
-Välilehtien vieressä oleva ✦-painike avaa apurin, joka vastaa kysymyksiin avoimesta matkasta ja antaa ehdotuksia. Se käyttää avointa kielimallia (Qwen3, Apache-2.0), jota [WebLLM](https://github.com/mlc-ai/web-llm) ajaa laitteen omalla näytönohjaimella (WebGPU) erillisessä säikeessä (`js/ai-worker.js`).
+Välilehtien vieressä oleva ✦-painike avaa apurin, joka vastaa kysymyksiin avoimesta matkasta ja antaa ehdotuksia. Se käyttää avointa kielimallia **gpt-oss-120b** (Apache-2.0) [Groq](https://groq.com)-palvelussa; jos malli poistuu palvelusta, apuri vaihtaa varamalliin (Llama 3.3 70B).
 
-- Ilmainen, ei tiliä eikä avainta – matkan tiedot eivät lähde laitteelta.
-- Malli ladataan kerran (*Kevyt* n. 1,5 Gt, *Parempi* n. 2,5 Gt) ja säilyy selaimen välimuistissa; *Poista ladatut mallit laitteelta* vapauttaa tilan.
-- Vaatii WebGPU-tuen (uusi Chrome/Edge; iPhonessa uusimmat Safari-versiot).
-- Kokeiluvaihe: integroidulla näytönohjaimella vastaukset ovat hitaita (testissä 40–80 s) ja pitkä vastaus voi kaataa näytönohjaimen, jolloin apuri pyytää lataamaan mallin uudelleen.
+- Käyttöönotto kerran: ilmainen tili ja avain osoitteessa [console.groq.com/keys](https://console.groq.com/keys) (ei maksukorttia). Avain liitetään apuriin tai asetuksiin, ja se tallentuu vain kyseiseen selaimeen.
+- Ilmaisella käytöllä on minuutti- ja päiväkohtaiset rajat; rajan täyttyessä apuri pyytää odottamaan hetken.
+- Kysymyksen mukana palveluun lähtevät matkan ohjelma, majoitus, budjetti, listat ja ohjeet – ei varaustunnuksia eikä puhelinnumeroita. Keskustelut ovat vain muistissa, kunnes sivu suljetaan.
+- Aiemmin kokeiltu laitteella toimiva malli (WebLLM) poistettiin: iPhonen Safari ei anna verkkosivulle tarpeeksi näytönohjaimen muistia.
 
 ## Tietojen tallennus
 

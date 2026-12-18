@@ -807,10 +807,12 @@
       title: 'Asetukset',
       intro: `<p>Avaimet tallentuvat vain tähän selaimeen. Ne eivät siirry varmuuskopioihin eivätkä muille laitteille.</p>
         <p><strong>Lennon haku numerolla:</strong> AeroDataBox-palvelun avain RapidAPI:sta (rapidapi.com → AeroDataBox → Subscribe; ilmaistaso riittää omaan käyttöön).</p>
-        <p><strong>Vahvistusten tunnistus tekoälyllä:</strong> Claude API -avain (platform.claude.com → API Keys). Ilman avainta sovellus tunnistaa vahvistuksista vain lennot.</p>`,
+        <p><strong>Vahvistusten tunnistus tekoälyllä:</strong> Claude API -avain (platform.claude.com → API Keys). Ilman avainta sovellus tunnistaa vahvistuksista vain lennot.</p>
+        <p><strong>Matka-apuri:</strong> Groq-avain (console.groq.com/keys; ilmainen, ei maksukorttia).</p>`,
       fields: [
         { k: 'aeroKey', label: 'AeroDataBox-avain (RapidAPI)', type: 'password', wide: true },
         { k: 'anthropicKey', label: 'Claude API -avain', type: 'password', wide: true, placeholder: 'sk-ant-…' },
+        { k: 'groqKey', label: 'Groq-avain (matka-apuri)', type: 'password', wide: true, placeholder: 'gsk_…' },
       ],
       values: s,
       onSave: (d) => { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...s, ...d })); toast('Asetukset tallennettu'); refresh(); },
@@ -1326,28 +1328,19 @@ Rules:
   window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 
   /* ---------- Matka-apuri (kokeilu) ----------
-     Avoin kielimalli (Qwen3, Apache-2.0, tukee suomea) ajetaan selaimessa WebLLM:llä laitteen näytönohjaimella.
-     Ei API-avainta eikä maksuja, eivätkä matkan tiedot lähde laitteelta. Malli ladataan kerran
-     ja selain säilyttää sen; keskustelut ovat vain muistissa, kunnes sivu suljetaan. */
-  const WEBLLM_URL = 'https://esm.run/@mlc-ai/web-llm@0.2.89';
-  const AI_MODEL_KEY = 'matkasuunnitelma.aiModel';
-  const AI_MODELS = [
-    { id: 'Qwen3-1.7B-q4f32_1-MLC', name: 'Kevyt', size: 'n. 1,5 Gt', note: 'Nopeampi. Toimii useimmissa uusissa laitteissa.' },
-    { id: 'Qwen3-4B-q4f16_1-MLC', name: 'Parempi', size: 'n. 2,5 Gt', note: 'Osuvammat vastaukset. Vaatii tehokkaan laitteen.' },
-  ];
-  const ai = { engine: null, model: null, loading: false, busy: false, progress: null, error: '', gpu: null, chats: {}, panel: null, pick: AI_MODELS[0].id };
-  const aiModel = (id) => AI_MODELS.find((m) => m.id === id) || AI_MODELS[0];
-
-  async function hasWebGPU() {
-    if (ai.gpu !== null) return ai.gpu;
-    try { ai.gpu = !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { ai.gpu = false; }
-    return ai.gpu;
-  }
-
-  // Viikonpäivä kokonaan, esim. "keskiviikko 10.3.2027": pieni malli yhdistää sen kysymykseen helpommin kuin "ke 10.3."
+     Avoin kielimalli (gpt-oss-120b, Apache-2.0) Groq-palvelussa: nopea ja ilmainen käyttötaso ilman
+     maksukorttia. Avain tallentuu vain tähän selaimeen. Kysymyksen mukana palveluun lähtevät matkan
+     ohjelma, majoitus, budjetti, listat ja ohjeet – ei varaustunnuksia eikä puhelinnumeroita.
+     Keskustelut ovat vain muistissa, kunnes sivu suljetaan. */
+  const AI_URL = 'https://api.groq.com/openai/v1/chat/completions';
+  // Jälkimmäinen on varalla, jos ensimmäinen poistuu palvelusta
+  const AI_MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile'];
+  const ai = { busy: false, error: '', chats: {}, panel: null, ctrl: null, model: AI_MODELS[0] };
+  const aiKey = () => (getSettings().groqKey || '').trim();
+  // Viikonpäivä kokonaan, esim. "keskiviikko 10.3.2027": malli yhdistää sen kysymykseen helpommin kuin "ke 10.3."
   const longDay = (s) => parseDate(s).toLocaleDateString('fi-FI', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' });
 
-  // Matkan tiedot tiiviinä tekstinä mallin taustaksi (pienten mallien muisti on lyhyt)
+  // Matkan tiedot tiiviinä tekstinä mallin taustaksi
   function tripContext(t) {
     const L = [];
     const today = todayStr();
@@ -1396,9 +1389,9 @@ Rules:
     const pack = t.packing.filter((x) => !x.done);
     L.push(`MATKATAVARAT: ${t.packing.length - pack.length}/${t.packing.length} pakattu.${pack.length ? ' Pakkaamatta: ' + pack.map((x) => x.text).join('; ') : ''}${t.packing.length ? ' Listalla kaikkiaan: ' + t.packing.map((x) => x.text).join('; ') : ''}`);
     if (t.instructions.length) L.push('', 'OHJEET', ...t.instructions.map((x) => `${x.title}${x.text ? ': ' + x.text : ''}`));
-    if (t.contacts.length) L.push('', `YHTEYSTIEDOT: ${t.contacts.map((x) => join(x.name, x.role, x.phone)).join('; ')}`);
+    if (t.contacts.length) L.push('', `YHTEYSTIEDOT: ${t.contacts.map((x) => join(x.name, x.role)).join('; ')}`);
     const text = L.join('\n');
-    return text.length > 5000 ? text.slice(0, 5000) + '\n…' : text;
+    return text.length > 12000 ? text.slice(0, 12000) + '\n…' : text;
   }
 
   function systemPrompt(t) {
@@ -1410,16 +1403,6 @@ Tänään on ${longDay(today)}.
 
 MATKAN TIEDOT
 ${tripContext(t)}`;
-  }
-
-  // WebLLM:n englanninkieliset edistymisviestit suomeksi
-  function aiProgressText(s = '') {
-    const mb = s.match(/(\d+)\s*MB fetched/);
-    if (mb) return `${mb[1]} Mt ladattu`;
-    if (/cache/i.test(s) && /load/i.test(s)) return 'Luetaan mallia laitteen muistista…';
-    if (/shader|GPU|compil/i.test(s)) return 'Valmistellaan näytönohjainta…';
-    if (/Finish/i.test(s)) return 'Valmis';
-    return 'Valmistellaan…';
   }
 
   const aiFormat = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/^#{1,4}\s*(.+)$/gm, '<strong>$1</strong>');
@@ -1444,7 +1427,7 @@ ${tripContext(t)}`;
     p.innerHTML = `
       <div class="ai-head">
         <span class="ai-mark"><svg viewBox="0 0 24 24">${ICONS.spark}</svg></span>
-        <div class="ai-title"><strong>Matka-apuri</strong><small>Kokeilu · toimii laitteellasi</small></div>
+        <div class="ai-title"><strong>Matka-apuri</strong><small>Kokeilu · avoin tekoälymalli</small></div>
         <button class="icon-btn" data-ai="close" aria-label="Sulje apuri" title="Sulje">×</button>
       </div>
       <div class="ai-body" aria-live="polite"></div>
@@ -1458,7 +1441,7 @@ ${tripContext(t)}`;
     ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); p.querySelector('form').requestSubmit(); } });
     p.querySelector('form').addEventListener('submit', (e) => {
       e.preventDefault();
-      if (ai.busy) { ai.engine?.interruptGenerate(); return; }
+      if (ai.busy) { ai.ctrl?.abort(); return; }
       const q = ta.value.trim();
       if (!q) return;
       ta.value = ''; ta.style.height = 'auto';
@@ -1469,31 +1452,38 @@ ${tripContext(t)}`;
       if (!el) return;
       const act = el.dataset.ai;
       if (act === 'close') closeAssistant();
-      else if (act === 'pick') { ai.pick = el.value; }
-      else if (act === 'load') loadModel(ai.pick);
       else if (act === 'ask') askAI(el.dataset.q);
-      else if (act === 'clear') { delete ai.chats[currentTripId()]; renderAI(); }
-      else if (act === 'switch') { ai.model = null; ai.error = ''; renderAI(); }
-      else if (act === 'purge') purgeModels();
+      else if (act === 'clear') { delete ai.chats[currentTripId()]; ai.error = ''; renderAI(); }
+      else if (act === 'savekey') saveAIKey();
+      else if (act === 'changekey') { ai.error = ''; ai.editKey = true; renderAI(); }
     });
-    p.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAssistant(); });
+    p.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAssistant();
+      if (e.key === 'Enter' && e.target.matches('.ai-key input')) { e.preventDefault(); saveAIKey(); }
+    });
     ai.panel = p;
     return p;
   }
 
-  async function openAssistant() {
+  function saveAIKey() {
+    const v = ai.panel.querySelector('.ai-key input')?.value.trim();
+    if (!v) { ai.error = 'Liitä avain kenttään.'; renderAI(); return; }
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...getSettings(), groqKey: v }));
+    ai.editKey = false; ai.error = '';
+    renderAI();
+    ai.panel.querySelector('textarea')?.focus();
+  }
+
+  function openAssistant() {
     const p = ensurePanel();
     p.hidden = false;
     document.body.classList.add('ai-open');
     renderAI();
-    const saved = localStorage.getItem(AI_MODEL_KEY);
-    // Kerran ladattu malli otetaan käyttöön automaattisesti selaimen välimuistista
-    if (!ai.engine && !ai.loading && saved && await hasWebGPU()) loadModel(saved);
-    else if (ai.gpu === null) { await hasWebGPU(); renderAI(); }
+    (p.querySelector('.ai-key input') || p.querySelector('.ai-input:not([hidden]) textarea'))?.focus();
   }
 
   function closeAssistant() {
-    if (!ai.panel) return;
+    if (!ai.panel || ai.panel.hidden) return;
     ai.panel.hidden = true;
     document.body.classList.remove('ai-open');
     document.querySelector('.ai-btn')?.focus();
@@ -1508,38 +1498,28 @@ ${tripContext(t)}`;
     form.hidden = true;
     if (!t) { body.innerHTML = '<p class="muted">Avaa jokin matka, niin apuri voi auttaa sen kanssa.</p>'; return; }
 
-    if (ai.gpu === false) {
-      body.innerHTML = `<div class="ai-note"><p><strong>Tämä selain ei tue WebGPU:ta</strong>, jota apurin kielimalli tarvitsee.</p>
-        <p class="muted">Kokeile uusinta Chromea tai Edgeä tietokoneella. iPhonessa tuki on tulossa Safarin uusimpiin versioihin.</p></div>`;
-      return;
-    }
-    if (ai.loading) {
-      const pct = Math.round((ai.progress?.progress || 0) * 100);
+    if (!aiKey() || ai.editKey) {
       body.innerHTML = `<div class="ai-note">
-        <p><strong>Otetaan käyttöön: ${esc(aiModel(ai.pick).name)}</strong></p>
-        <div class="progress"><i style="width:${pct}%"></i></div>
-        <p class="muted small">${pct} % · ${esc(aiProgressText(ai.progress?.text))}</p>
-        <p class="muted small">Ensimmäinen lataus kestää yhteyden nopeudesta riippuen muutamasta minuutista pidempään. Seuraavalla kerralla malli tulee laitteen muistista.</p></div>`;
-      return;
-    }
-    if (!ai.engine || !ai.model) {
-      body.innerHTML = `<div class="ai-note">
-        <p>Apuri vastaa kysymyksiin tästä matkasta ja antaa ehdotuksia. Se käyttää avointa kielimallia, joka toimii kokonaan tällä laitteella: <strong>ilmainen, ei tiliä, eivätkä matkan tiedot lähde laitteelta.</strong></p>
-        <p class="muted small">Malli ladataan kerran (kannattaa käyttää wifiä), minkä jälkeen se toimii myös ilman verkkoa. Pieni malli voi erehtyä – tarkista tärkeät asiat.</p>
-        <fieldset class="ai-models"><legend>Valitse malli</legend>
-          ${AI_MODELS.map((m) => `<label class="ai-model"><input type="radio" name="aiModel" value="${m.id}" data-ai="pick" ${ai.pick === m.id ? 'checked' : ''}>
-            <span><strong>${esc(m.name)}</strong> · ${esc(m.size)}<small>${esc(m.note)}</small></span></label>`).join('')}
-        </fieldset>
+        <p>Apuri vastaa kysymyksiin tästä matkasta ja antaa ehdotuksia. Se käyttää avointa tekoälymallia (gpt-oss-120b) <strong>Groq</strong>-palvelussa, jonka peruskäyttö on ilmaista.</p>
+        <p><strong>Ota käyttöön kerran:</strong></p>
+        <ol class="ai-steps">
+          <li>Avaa <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> ja kirjaudu (ilmainen, ei maksukorttia).</li>
+          <li>Valitse <em>Create API Key</em> ja kopioi avain.</li>
+          <li>Liitä avain alle ja tallenna.</li>
+        </ol>
+        <label class="ai-key"><span>Groq-avain</span><input type="password" autocomplete="off" placeholder="gsk_…" value="${esc(ai.editKey ? aiKey() : '')}"></label>
         ${ai.error ? `<p class="form-error">${esc(ai.error)}</p>` : ''}
-        <div class="ai-actions"><button class="btn primary" data-ai="load">Lataa malli</button>
-        <button class="add-link" data-ai="purge">Poista ladatut mallit laitteelta</button></div></div>`;
+        <div class="ai-actions"><button class="btn primary" data-ai="savekey">Tallenna avain</button></div>
+        <p class="muted small">Avain tallentuu vain tähän selaimeen. Kysymyksen mukana palveluun lähtevät matkan ohjelma, majoitus, budjetti, listat ja ohjeet – ei varaustunnuksia eikä puhelinnumeroita.</p></div>`;
       return;
     }
     const chat = ai.chats[t.id] || [];
     body.innerHTML = (chat.length ? chat.map((m) => `<div class="ai-msg ${m.role}">${m.role === 'assistant' ? aiFormat(m.content) || '<span class="ai-dots"><i></i><i></i><i></i></span>' : esc(m.content)}</div>`).join('')
       : `<p class="muted small">Kysy mitä tahansa matkasta “${esc(t.name)}”. Esimerkiksi:</p>
          <div class="ai-chips">${aiSuggestions(t).map((q) => `<button class="ai-chip" data-ai="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`)
-      + `<div class="ai-foot muted small">${esc(aiModel(ai.model).name)} malli · <button class="add-link" data-ai="switch">Vaihda</button>${chat.length ? ' · <button class="add-link" data-ai="clear">Tyhjennä keskustelu</button>' : ''}</div>`;
+      + (ai.error ? `<p class="form-error">${esc(ai.error)}</p>` : '')
+      + `<div class="ai-foot muted small">Tekoäly voi erehtyä – tarkista tärkeät asiat.<br>
+         <button class="add-link" data-ai="changekey">Vaihda avain</button>${chat.length ? ' · <button class="add-link" data-ai="clear">Tyhjennä keskustelu</button>' : ''}</div>`;
     form.hidden = false;
     const btn = form.querySelector('button');
     btn.textContent = ai.busy ? 'Pysäytä' : 'Lähetä';
@@ -1547,95 +1527,83 @@ ${tripContext(t)}`;
     body.scrollTop = body.scrollHeight;
   }
 
-  async function loadModel(id) {
-    if (ai.loading) return;
-    ai.pick = id; ai.loading = true; ai.error = ''; ai.progress = null;
-    renderAI();
-    const onProgress = (r) => { ai.progress = r; renderAI(); };
-    // Pienet käsittelypalat: integroidut näytönohjaimet eivät ehdi nollautua (Windowsin TDR) kesken pitkän taustatekstin
-    const chatOpts = { prefill_chunk_size: 256, context_window_size: 4096 };
-    try {
-      if (ai.engine) {
-        ai.engine.setInitProgressCallback(onProgress);
-        await ai.engine.reload(id, chatOpts);
-      } else {
-        const webllm = await import(WEBLLM_URL);
-        ai.worker = new Worker('js/ai-worker.js', { type: 'module' });
-        ai.engine = await webllm.CreateWebWorkerMLCEngine(ai.worker, id, { initProgressCallback: onProgress }, chatOpts);
-      }
-      ai.model = id;
-      localStorage.setItem(AI_MODEL_KEY, id);
-    } catch (err) {
-      dropEngine();
-      const msg = String(err?.message || err);
-      ai.error = /memory|device|lost|OOM|allocate/i.test(msg)
-        ? 'Malli ei mahtunut laitteen muistiin. Kokeile kevyempää mallia tai sulje muita välilehtiä.'
-        : /fetch|network|Failed to load/i.test(msg) ? 'Mallin lataus keskeytyi. Tarkista verkkoyhteys ja yritä uudelleen.'
-        : `Mallin käyttöönotto epäonnistui: ${msg.slice(0, 160)}`;
-      localStorage.removeItem(AI_MODEL_KEY);
+  // Yksi pyyntö Groqille; vastaus tulee virtana (server-sent events), jotta teksti ilmestyy heti
+  async function aiStream(model, messages, signal, onText) {
+    const res = await fetch(AI_URL, {
+      method: 'POST', signal,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${aiKey()}` },
+      body: JSON.stringify({
+        model, messages, stream: true, temperature: 0.5, max_completion_tokens: 2000,
+        ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
+      }),
+    });
+    if (!res.ok) {
+      let msg = '';
+      try { msg = (await res.json()).error?.message || ''; } catch { /* ei JSONia */ }
+      const err = new Error(msg || `HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
     }
-    ai.loading = false;
-    renderAI();
-    if (ai.model) ai.panel?.querySelector('textarea')?.focus();
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '', raw = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
+        const d = line.trim();
+        if (!d.startsWith('data:')) continue;
+        const data = d.slice(5).trim();
+        if (data === '[DONE]') continue;
+        try { raw += JSON.parse(data).choices?.[0]?.delta?.content || ''; } catch { /* keskeneräinen rivi */ }
+      }
+      onText(raw.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trimStart());
+    }
   }
 
   async function askAI(q) {
     const t = getTrip(currentTripId());
-    if (!t || !ai.engine || ai.busy) return;
+    if (!t || ai.busy || !aiKey()) return;
     const chat = (ai.chats[t.id] = ai.chats[t.id] || []);
+    const history = chat.slice(-8).map((m) => ({ role: m.role, content: m.content.slice(0, 3000) }));
     chat.push({ role: 'user', content: q });
     const answer = { role: 'assistant', content: '' };
     chat.push(answer);
-    ai.busy = true;
+    ai.busy = true; ai.error = '';
+    ai.ctrl = new AbortController();
     renderAI();
-    // Lyhyt muisti: järjestelmäkehote + 4 edellistä viestiä + uusi kysymys
-    const history = chat.slice(0, -2).slice(-4).map((m) => ({ role: m.role, content: m.content.slice(0, 900) }));
+    const messages = [{ role: 'system', content: systemPrompt(t) }, ...history, { role: 'user', content: q }];
     let last = 0;
+    const onText = (s) => {
+      answer.content = s;
+      const now = performance.now();
+      if (now - last > 50) { last = now; renderAI(); }
+    };
     try {
-      const stream = await ai.engine.chat.completions.create({
-        messages: [{ role: 'system', content: systemPrompt(t) }, ...history, { role: 'user', content: q }],
-        stream: true, temperature: 0.4, max_tokens: 700,
-        extra_body: { enable_thinking: false }, // Qwen3: suora vastaus ilman pitkää pohdintavaihetta
-      });
-      let raw = '';
-      for await (const part of stream) {
-        raw += part.choices[0]?.delta?.content || '';
-        answer.content = raw.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trimStart();
-        const now = performance.now();
-        if (now - last > 60) { last = now; renderAI(); }
+      for (let i = AI_MODELS.indexOf(ai.model); ; i++) {
+        try { await aiStream(AI_MODELS[i], messages, ai.ctrl.signal, onText); ai.model = AI_MODELS[i]; break; }
+        catch (err) {
+          // Malli poistunut palvelusta → kokeillaan varamallia
+          if ((err.status === 404 || /model.*(not|decommission)/i.test(err.message)) && i + 1 < AI_MODELS.length) continue;
+          throw err;
+        }
       }
     } catch (err) {
-      const msg = String(err?.message || err);
-      if (/disposed|not loaded|device.*lost/i.test(msg)) {
-        // Näytönohjain nollautui (muisti tai teho ei riittänyt): aloitetaan puhtaalta pöydältä
-        dropEngine();
-        chat.splice(-2);
-        ai.error = 'Näytönohjain keskeytti mallin – laitteen muisti tai teho ei riittänyt. Lataa malli uudelleen tai valitse kevyempi.';
-        ai.busy = false;
-        renderAI();
-        return;
+      if (err.name === 'AbortError') {
+        answer.content += answer.content ? ' …(pysäytetty)' : '';
+      } else {
+        ai.error = err.status === 401 ? 'Groq-avain ei kelpaa. Tarkista se kohdasta Vaihda avain.'
+          : err.status === 429 ? 'Ilmaisen käytön raja täyttyi hetkeksi. Odota minuutti ja kysy uudelleen.'
+          : err instanceof TypeError ? 'Yhteys tekoälypalveluun ei onnistunut. Tarkista verkkoyhteys.'
+          : `Tekoälypalvelu palautti virheen: ${err.message.slice(0, 160)}`;
       }
-      answer.content += (answer.content ? '\n\n' : '') + `(Vastaus keskeytyi: ${msg.slice(0, 120)})`;
     }
-    if (!answer.content.trim()) answer.content = '(Ei vastausta.)';
-    ai.busy = false;
-    renderAI();
-  }
-
-  function dropEngine() {
-    ai.worker?.terminate();
-    ai.worker = null; ai.engine = null; ai.model = null;
-  }
-
-  async function purgeModels() {
-    if (!confirm('Poistetaanko ladatut kielimallit tältä laitteelta? Ne ladataan uudelleen, kun apuria seuraavan kerran käytetään.')) return;
-    try {
-      if (ai.engine) { try { await ai.engine.unload(); } catch { /* jo vapautettu */ } dropEngine(); }
-      const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => k.startsWith('webllm')).map((k) => caches.delete(k)));
-      localStorage.removeItem(AI_MODEL_KEY);
-      toast('Ladatut mallit poistettu laitteelta.');
-    } catch { toast('Poisto ei onnistunut.'); }
+    // Ei vastausta (virhe tai pysäytys heti): kysymys ja tyhjä vastaus pois, jotta sen voi kysyä uudelleen
+    if (!answer.content.trim()) chat.splice(-2);
+    ai.busy = false; ai.ctrl = null;
     renderAI();
   }
 
@@ -1657,7 +1625,7 @@ ${tripContext(t)}`;
       const latest = versionOf(await res.text());
       if (latest <= RUNNING_V) return;
       if (sessionStorage.getItem('matkasuunnitelma.updTried') === String(latest)) return; // ei silmukkaa, jos palvelin viivästelee
-      if (modal.open || drag || ai.busy || ai.loading) { lastCheck = 0; return; } // ei keskeytetä kesken lomakkeen tai raahauksen; yritetään myöhemmin
+      if (modal.open || drag || ai.busy) { lastCheck = 0; return; } // ei keskeytetä kesken lomakkeen tai raahauksen; yritetään myöhemmin
       sessionStorage.setItem('matkasuunnitelma.updTried', String(latest));
       location.replace(`${location.pathname}?v=${latest}${location.hash}`);
     } catch { /* ei verkkoa tms. – yritetään seuraavalla kerralla */ }
