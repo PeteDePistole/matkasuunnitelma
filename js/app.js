@@ -621,12 +621,23 @@
     const panel = document.querySelector('.tab-panel:not([hidden])');
     const panelTop = panel ? panel.getBoundingClientRect().top + window.scrollY - 16 : 0;
     render();
+    playEnter();
     // Jos oli vieritetty sisältöön, palataan uuden välilehden alkuun
     window.scrollTo(0, Math.min(window.scrollY, panelTop));
     if (focus) document.getElementById(`tab-${k}`)?.focus();
   }
 
   function currentTripId() { const m = location.hash.match(/^#\/trip\/([\w-]+)/); return m ? m[1] : null; }
+  // Saapumisanimaatio: näkymän osat nousevat porrastetusti (vain sivun tai välilehden vaihtuessa)
+  function playEnter() {
+    app.classList.remove('enter');
+    void app.offsetWidth;
+    app.querySelectorAll('.back, .home-bar, .trip-head, .list-title, .trip-card, .tab-panel:not([hidden]) .card')
+      .forEach((el, i) => { el.classList.add('anim'); el.style.setProperty('--i', Math.min(i, 12)); });
+    app.classList.add('enter');
+    clearTimeout(playEnter.t);
+    playEnter.t = setTimeout(() => app.classList.remove('enter'), 1700);
+  }
   function render() {
     const id = currentTripId();
     const y = window.scrollY;
@@ -1325,7 +1336,7 @@ Rules:
     document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
   document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
   window.addEventListener('storage', (e) => { if (e.key === STORE_KEY) { state = load(); refresh(); } });
-  window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); playEnter(); });
 
   /* ---------- Matka-apuri (kokeilu) ----------
      Avoin kielimalli (gpt-oss-120b, Apache-2.0) Groq-palvelussa: nopea ja ilmainen käyttötaso ilman
@@ -1640,5 +1651,6 @@ ${tripContext(t)}`;
   window.addEventListener('pageshow', checkForUpdate);
 
   render();
+  playEnter();
   checkForUpdate();
 })();

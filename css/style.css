@@ -13,24 +13,29 @@
   --grad: linear-gradient(120deg, var(--lime) 0%, var(--green) 22%, var(--emerald) 42%, var(--jade) 58%, var(--teal) 82%, var(--cyan) 100%);
   --grad-soft: linear-gradient(120deg, #E9FBC0 0%, #C9F3D3 45%, #C4F6F4 100%);
 
-  --bg: #D2DFDA;          /* tummempi minttuharmaa tausta, jotta valkoiset kortit erottuvat */
-  --paper: #F3F8F6;
-  --card: #FFFFFF;
-  --ink: #2F2D34;
-  --ink-2: #47434F;
-  --muted: #67626F;
-  --line: #C9D7D2;
-  --line-2: #E4ECE9;
-  --forest: #00804F;      /* pääkorostus: tummennettu vihreä, riittävä kontrasti valkoiselle */
-  --forest-2: #00A35E;
-  --moss: #7FD6B0;
-  --mist: #DDF7EC;
+  /* Ilme "Revontuliyö": kuusenvihreä yö, kotkan väreistä revontulet, kermanväriset lippukortit */
+  --bg: #0B1613;
+  --on-night: #EAF2EC;
+  --on-night-2: rgba(234, 242, 236, .64);
+  --night-line: rgba(234, 242, 236, .14);
+  --paper: #EFE9DA;
+  --card: #F8F4EA;
+  --ink: #17201D;
+  --ink-2: #333D39;
+  --muted: #676B63;
+  --line: #DCD4C1;
+  --line-2: #E8E1D0;
+  --forest: #0A6A44;      /* pääkorostus kermalla: tumma metsänvihreä */
+  --forest-2: #0E8754;
+  --moss: #93BFA0;
+  --mist: #E8EFD6;
   --sand: #FFF6D6;
   --danger: #B5452F;
-  --radius: 14px;
-  --shadow: 0 1px 2px rgba(47, 45, 52, .06), 0 10px 26px -14px rgba(47, 45, 52, .22);
-  --font: "Segoe UI Variable Text", "Segoe UI", "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Segoe UI Variable Display", "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  --radius: 6px;
+  --shadow: 0 22px 44px -24px rgba(0, 0, 0, .8);
+  --font: "Schibsted Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Gloock", "Iowan Old Style", Georgia, serif;
+  --font-mono: "Martian Mono", ui-monospace, "Cascadia Mono", monospace;
 }
 
 * { box-sizing: border-box; }
@@ -38,10 +43,10 @@
 html, body { -webkit-text-size-adjust: 100%; touch-action: pan-x pan-y; }
 body {
   margin: 0;
-  background: var(--bg);
-  background-image: radial-gradient(1100px 480px at 90% -12%, rgba(3, 229, 251, .18) 0%, transparent 60%),
-                    radial-gradient(900px 420px at -8% -4%, rgba(186, 250, 9, .14) 0%, transparent 55%);
-  background-attachment: fixed;
+  background-color: var(--bg);
+  /* hento karttaruudukko yötaivaalla */
+  background-image: radial-gradient(rgba(234, 242, 236, .055) 1px, transparent 1.5px);
+  background-size: 26px 26px;
   color: var(--ink);
   font: 15px/1.55 var(--font);
   -webkit-font-smoothing: antialiased;
@@ -117,7 +122,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 }
 .trip-card .photo-bg::after {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(180deg, transparent 96px, rgba(246, 250, 249, .5) 150px, rgba(246, 250, 249, .74) 200px, rgba(246, 250, 249, .8) 100%);
+  background: linear-gradient(180deg, transparent 96px, rgba(248, 244, 234, .55) 150px, rgba(248, 244, 234, .78) 200px, rgba(248, 244, 234, .86) 100%);
 }
 .trip-card:hover .photo-bg .sharp { transform: scale(1.04); }
 .trip-card:hover .photo-bg .soft { transform: scale(1.25); }
@@ -393,6 +398,108 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
   padding-bottom: calc(80px + env(safe-area-inset-bottom));
 }
 
+/* ===== Ilme: Revontuliyö ===== */
+/* Revontulet: kotkan lime → vihreä → syaani, hitaasti liikkuva valoverho näkymän yläosassa */
+body::before {
+  content: ""; position: fixed; left: -20vw; right: -20vw; top: -25vh; height: 85vh; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(38% 52% at 18% 42%, rgba(186, 250, 9, .26), transparent 70%),
+    radial-gradient(44% 60% at 50% 30%, rgba(0, 174, 89, .30), transparent 70%),
+    radial-gradient(40% 55% at 84% 44%, rgba(3, 229, 251, .26), transparent 70%);
+  filter: blur(46px); transform-origin: 50% 0;
+}
+/* Horisontti: valo hiipuu yöhön */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, transparent 30%, rgba(5, 11, 9, .55) 100%);
+}
+
+/* Yötaivaalla oleva teksti */
+.brand { color: var(--on-night); font-family: var(--font-mono); font-size: 11px; letter-spacing: .2em; }
+.topbar .icon-btn { color: var(--on-night-2); }
+.topbar .icon-btn:hover { background: rgba(234, 242, 236, .08); color: var(--on-night); }
+.list-title { font-family: var(--font-display); font-size: clamp(30px, 4.2vw, 46px); line-height: 1.05; letter-spacing: -.015em; text-transform: none; color: var(--on-night); }
+.list-title::after { content: "."; color: var(--lime); }
+.home-foot { border-top-color: var(--night-line); }
+.btn.ghost { color: var(--on-night); border-color: var(--night-line); }
+.btn.ghost:hover { background: rgba(234, 242, 236, .07); border-color: rgba(234, 242, 236, .3); }
+.back { color: var(--on-night-2); font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.back:hover { color: var(--lime); }
+.trip-head { border-bottom-color: var(--night-line); }
+.trip-head h1 { color: var(--on-night); font-size: clamp(38px, 5.6vw, 68px); font-weight: 400; letter-spacing: -.02em; }
+.trip-head .meta { color: var(--on-night-2); }
+.trip-head .meta .dest { color: var(--lime); font-family: var(--font-mono); font-size: 11px; letter-spacing: .18em; }
+.trip-head .notes { color: var(--on-night-2); }
+.trip-head .btn:not(.primary) { background: rgba(234, 242, 236, .06); color: var(--on-night); border-color: var(--night-line); }
+.trip-head .btn:not(.primary):hover { background: rgba(234, 242, 236, .12); border-color: rgba(234, 242, 236, .3); }
+.trip-head .btn.danger { color: #FF9F88; }
+
+/* Painikkeet: terävämmät kulmat, lime pääpainikkeena */
+.btn { border-radius: 8px; font-weight: 500; }
+.btn.primary { background: var(--lime); color: #0B1613; border-color: var(--lime); box-shadow: 0 0 0 0 rgba(186, 250, 9, 0), 0 8px 22px -10px rgba(186, 250, 9, .7); transition: background .15s, box-shadow .2s, transform .15s; }
+.btn.primary:hover { background: #CCFF3F; border-color: #CCFF3F; transform: translateY(-1px); box-shadow: 0 0 0 4px rgba(186, 250, 9, .16), 0 10px 26px -10px rgba(186, 250, 9, .8); }
+.modal-actions .btn.primary, .ai-input .btn.primary { box-shadow: none; background: var(--ink); border-color: var(--ink); color: var(--lime); }
+.modal-actions .btn.primary:hover, .ai-input .btn.primary:hover { background: #24302C; box-shadow: none; }
+
+/* Typografia: Gloock otsikoihin, Martian Mono koodimaisiin pikkuteksteihin */
+.trip-card h3 { font-size: 27px; line-height: 1.08; letter-spacing: -.01em; }
+.trip-card .dest, .eyebrow, .tag, .group-title, .sub, .next-up .label, .found .found-sec, .timeline .day-head span, .budget-set label, .card-head .count {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
+}
+.trip-card .dest { color: var(--forest-2); }
+.timeline .ev .time { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .02em; padding-top: 2px; }
+.card-head h2 { font-family: var(--font-display); font-size: 22px; font-weight: 400; letter-spacing: -.01em; }
+.budget-top .big { font-size: 40px; line-height: 1; letter-spacing: -.02em; }
+.route .pt { font-family: var(--font-display); font-size: 20px; }
+.modal-form h3 { font-size: 30px; font-weight: 400; letter-spacing: -.015em; }
+.pill { border-radius: 4px; font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; padding: 4px 8px; }
+.pill.live { background: var(--lime); color: #0B1613; }
+
+/* Kortit: kermapaperi yötä vasten, kuvakeruutu yönsävyisenä */
+.card { border-color: transparent; }
+.card-head .ico { background: var(--bg); border-radius: 6px; }
+.card-head .ico svg { stroke: var(--lime); }
+.timeline .day-head::before { border-radius: 2px; transform: rotate(45deg); }
+.timeline .day.today .day-head::before { border-radius: 2px; }
+
+/* Matkakortit lippuina: lovet ja rei'itys kuvan ja tekstin välissä */
+.trip-card {
+  --notch: 92px; border: 0; background: var(--card);
+  -webkit-mask: radial-gradient(circle 10px at 0 var(--notch), transparent 9.5px, #000 10px), radial-gradient(circle 10px at 100% var(--notch), transparent 9.5px, #000 10px);
+  -webkit-mask-composite: source-in;
+          mask: radial-gradient(circle 10px at 0 var(--notch), transparent 9.5px, #000 10px), radial-gradient(circle 10px at 100% var(--notch), transparent 9.5px, #000 10px);
+          mask-composite: intersect;
+}
+.trip-card.has-photo { --notch: 132px; background: var(--card); }
+.trip-card .body::before { content: ""; position: absolute; left: 16px; right: 16px; top: -1px; border-top: 2px dashed rgba(23, 32, 29, .2); }
+.trip-card:hover { transform: translateY(-4px) rotate(-.4deg); }
+.trip-card.past { opacity: .62; }
+
+/* Kelluva välilehtipalkki ja apuripainike: vaalea kerma yötä vasten */
+.tabs, .ai-btn { background: rgba(248, 244, 234, .9); border-color: rgba(255, 255, 255, .5); box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .75); }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--lime); }
+.ai-btn:hover { background: #fff; }
+body.ai-open .ai-btn { background: var(--ink); color: var(--lime); }
+
+dialog#modal::backdrop { background: rgba(4, 10, 8, .62); backdrop-filter: blur(4px); }
+.toast { background: var(--lime); color: #0B1613; font-weight: 500; }
+
+/* Saapuminen: näkymän osat nousevat porrastetusti, kun sivu tai välilehti vaihtuu */
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } }
+@keyframes aurora {
+  0%   { transform: translateX(-5%) skewX(-6deg) scaleY(1); opacity: .8; }
+  50%  { transform: translateX(2%) skewX(5deg) scaleY(1.14); opacity: 1; }
+  100% { transform: translateX(6%) skewX(-2deg) scaleY(.92); opacity: .75; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body::before { animation: aurora 24s ease-in-out infinite alternate; }
+  #app.enter .anim { animation: rise .75s cubic-bezier(.2, .75, .2, 1) both; animation-delay: calc(var(--i, 0) * 65ms); }
+}
+@media (min-width: 680px) and (max-width: 1100px) and (min-height: 600px) {
+  .trip-card { --notch: 72px; }
+  .trip-card.has-photo { --notch: 132px; }
+}
+
 /* Responsive */
 /* Taittuvan puhelimen iso sisänäyttö (~4:3, n. 680–1100 px leveä):
    päiväohjelma ja budjetti vierekkäin, muut kortit kahteen palstaan. */
@@ -452,6 +559,8 @@ dialog#modal::backdrop { background: rgba(47, 45, 52, .38); backdrop-filter: blu
 /* Print */
 @media print {
   body { background: #fff; font-size: 12px; }
+  body::before, body::after { display: none; }
+  .trip-head h1, .trip-head .meta, .list-title { color: #000; }
   .topbar, .trip-nav, .ai-panel, .actions, .add-link, .inline-add, .card-foot, .back, .icon-btn, .budget-set, .home-foot { display: none !important; }
   .card { box-shadow: none; border-color: #ccc; break-inside: avoid; }
   /* Tulosteeseen molemmat välilehdet */
